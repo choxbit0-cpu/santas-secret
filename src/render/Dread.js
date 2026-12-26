@@ -24,11 +24,11 @@ vec3 figure(vec2 p,float k){
 void main(){
   float asp=uRes.x/uRes.y,w=uD*uWarp; vec2 c=vUv-.5; c.x*=asp; float r=length(c); vec2 u=vUv;
   /* the walls breathe, worst at the edge of sight */
-  vec2 fl=vec2(n3(vec3(c*3.,uT*.45)),n3(vec3(c*3.+9.,uT*.38)))-.5; u+=fl*w*.055*smoothstep(.12,.9,r); u-=c*vec2(1./asp,1.)*uBeat*w*.03*r;
+  vec2 fl=vec2(n3(vec3(c*3.,uT*.45)),n3(vec3(c*3.+9.,uT*.38)))-.5; u+=fl*w*.024*smoothstep(.12,.9,r); u-=c*vec2(1./asp,1.)*uBeat*w*.012*r;
   /* the picture bends round whatever is looking at you, and stretches its face */
   vec2 m=vUv-uAt; float md=length(m*vec2(asp,.72)),pull=uSee*w*exp(-md*md*22.); u-=m*pull*vec2(.10,.30)*(1.+.35*uBeat);
   /* smear outwards */
-  vec2 dir=u-mix(vec2(.5),uAt,uSee*.5); float am=w*.075*smoothstep(.12,.95,r)+uJolt*.10; vec3 col=vec3(0.); for(int i=0;i<7;i++) col+=pic(u-dir*am*float(i)/6.); col/=7.;
+  vec2 dir=u-mix(vec2(.5),uAt,uSee*.5); float am=w*.018*smoothstep(.35,1.,r)+uJolt*.035; vec3 col=vec3(0.); for(int i=0;i<7;i++) col+=pic(u-dir*am*float(i)/6.); col/=7.;
   /* murk: everything goes the colour of old wallpaper, olive in one place and rust in another. Real red survives, and burns. */
   if(uMurk>.001){ float l=lum(col),red=smoothstep(.45,.80,(col.r-max(col.g,col.b))/(col.r+.0005)),patchy=smoothstep(.3,.7,n3(vec3(c*1.4+uCam[2].xz*2.5,uT*.05))); vec3 wall=mix(vec3(1.62,.95,.24),vec3(1.32,1.10,.20),patchy); vec3 g=mix(l*wall,col*vec3(1.25,.42,.40),red); g=mix(g,vec3(l*1.30,l*.90,l*.58),smoothstep(.5,2.4,l)*.8); g=mix(g,col,.28)*1.12;
     float gl=lum(g); g*=1.+1.1*exp(-gl*26.); g+=wall*.0024*smoothstep(1.25,.2,r); g*=mix(.62,1.,smoothstep(.0,.012,lum(g))); col=mix(col,g,uMurk); }
@@ -39,12 +39,12 @@ void main(){
     if(k<.30+.45*uD){ float k2=h1(k*91.+ep),siz=mix(.30,.52,k2),ca=(id+.5+(k2-.5)*.4)*step1; vec3 fd=vec3(sin(ca),0.,-cos(ca)); float off=acos(clamp(dot(normalize(vec3(fw.x,.0001,fw.z)),fd),-1.,1.)); vec2 p=vec2(az-ca,el+.03)/siz; p.x+=(n3(vec3(p*7.,uT*1.4))-.5)*.035; vec3 F=figure(p,k);
       float l=lum(col),on=hollow*life*smoothstep(.24,.46,off)*smoothstep(2.4,4.5,far); float black=1.-smoothstep(.006,.05,l); col*=1.-F.x*on*.72*(1.-smoothstep(.1,.5,l)); col+=on*black*F.y*(1.-F.z)*vec3(.0135,.0112,.0062)*(1.+uD); } }
   /* what you just saw stays a moment longer than it should */
-  vec3 old=min(texture2D(tOld,vUv+vec2(0.,-.0012)*uD).rgb,vec3(.7)); col=max(col,old*vec3(.86,.60,.46)*uKeep);
+  vec3 old=min(texture2D(tOld,vUv+vec2(0.,-.0012)*uD).rgb,vec3(.7)); col=max(col,old*vec3(.86,.60,.46)*uKeep*.42);
   /* the dark comes in from the edges, in fingers, with something wet along them */
-  vec2 q=(vUv-.5)*vec2(2.35,2.); float rr=length(q); vec2 dn=q/max(rr,.001); float ri=1.-abs(2.*n3(vec3(dn*5.5,rr*1.5-uT*.16))-1.),fi=ri*.65+.35*(1.-abs(2.*n3(vec3(dn*13.,rr*3.-uT*.24+5.))-1.)); fi*=fi*fi; float edge=mix(2.05,.92,uD)-fi*.52*uD-.07*uBeat*uD,dark=smoothstep(edge,edge+.42,rr); float lip=dark*(1.-dark)*4.*smoothstep(.25,.8,fi);
-  col*=1.-dark*.985; col+=vec3(.030,.0015,.0010)*lip*uD*uD*(.5+.5*uBeat);
+  vec2 q=(vUv-.5)*vec2(2.35,2.); float rr=length(q); vec2 dn=q/max(rr,.001); float ri=1.-abs(2.*n3(vec3(dn*5.5,rr*1.5-uT*.16))-1.),fi=ri*.65+.35*(1.-abs(2.*n3(vec3(dn*13.,rr*3.-uT*.24+5.))-1.)); fi*=fi*fi; /* corners only: the middle and the sides stay clear, however bad it gets */ float edge=mix(2.1,1.34,uD)-fi*.20*uD-.04*uBeat*uD,dark=smoothstep(edge,edge+.42,rr); float lip=dark*(1.-dark)*4.*smoothstep(.25,.8,fi);
+  col*=1.-dark*.82; col+=vec3(.030,.0015,.0010)*lip*uD*uD*(.5+.5*uBeat);
   /* the moment it sees you */
-  col=mix(col,vec3(lum(col)*2.4,lum(col)*.10,lum(col)*.06),uJolt*.75); gl_FragColor=vec4(max(col,0.),1.); }`;
+  col=mix(col,vec3(lum(col)*2.4,lum(col)*.10,lum(col)*.06),uJolt*.32); gl_FragColor=vec4(max(col,0.),1.); }`;
 const KEEP = 'precision highp float; varying vec2 vUv; uniform sampler2D tNow,tOld; uniform float uK; void main(){ vec3 a=min(texture2D(tNow,vUv).rgb,vec3(2.)),b=texture2D(tOld,vUv).rgb; gl_FragColor=vec4(max(a,b*uK),1.); }';
 const mat = (f, u) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: f, uniforms: Object.fromEntries(Object.entries(u).map(([k, v]) => [k, { value: v }])), depthTest: false, depthWrite: false, toneMapped: false });
 export class Dread extends Pass {

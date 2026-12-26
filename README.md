@@ -14,6 +14,7 @@ The microphone is optional. If you allow it, the monsters hear you when you talk
 | --- | --- |
 | W A S D | Walk |
 | Shift | Run |
+| Q (hold) | Look behind you while being chased |
 | C | Crouch |
 | E | Use |
 | F | Torch |

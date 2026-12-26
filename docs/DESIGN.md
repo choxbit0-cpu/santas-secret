@@ -435,3 +435,18 @@ from any pose, which fixed clips cannot do.
 - **The chase forgives.** Santa slows when he loses sight of you, stamina lasts 8.5 s instead of 5.5, and he loses 6% speed per catch, down to 82%.
 - **Checkpoint 'cage' covers two moments.** Before the ledger it resumes at the ledger; once `stats.told` is set it resumes at the chase.
 - **Test robot:** `src/dev/drive.js`. `playShift(part)`, `playShift2(part)`, and `night('careless' | 'patient' | 'decoy')` for balance.
+
+## Decision: the last run
+After the belt takes his hand there are thirty seconds to midnight and he spends all of what is left in the spring at once. `Shift5.flee` is one chase through five rooms joined by doors that open on the wrong place: the hall, the corridor underneath, the same corridor with the put-away elves watching, the stores (through the floor), and home. `Hunter.run` keeps him between one and four metres behind whoever keeps moving, and closes on whoever does not. Each room is its own checkpoint (`stats.leg`). Q looks back. A light is always on the way out.
+
+## Decision: somebody is watching
+`Watched` runs in dark rooms: eyes that open where you are not looking and go out under the torch, a bear that is always one room-length nearer, objectives that say something else for under a second. Nothing in it can hurt you or change what you have to do. It is off when the fear shader is set to nothing.
+
+## Decision: the picture stays readable
+Screen effects belong to the corners. Blood is a 384 by 216 picture in six colours at twelve frames a second, masked so that nothing is drawn in the middle. Fear darkens corners only, smear and after-images are slight. If an effect hides something the player has to react to, the effect is wrong.
+
+## Decision: it is allowed to be funny
+Jokes are deadpan and belong to the bright hours (`Gags`): coworkers, Tobias falling over, running on a polished floor. The one exception is the duck, which goes off at most once a scene, only when something is standing next to you and has gone quiet.
+
+## Decision: the camera has weight
+Mouse input is eased over about a thirtieth of a second (Settings, Smooth camera). Steps, landings and scares push a sprung head rather than shaking the picture. Falls are `Player.fall`. Head movement off reduces all of it to a third.

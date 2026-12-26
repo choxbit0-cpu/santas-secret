@@ -41,7 +41,7 @@ export class Jumps {
   #who(want) { const L = (want || Object.keys(CAST)).filter(k => CAST[k].free(this.g)); return L.find(k => !this.cast.includes(k)) || L[0]; }
   #room(yaw, d) { const p = this.g.player, P = this.g.world.phys, x = p.x - Math.sin(yaw) * d, y = p.y + Math.cos(yaw) * d; return P.sees(p.x, p.y, x, y, .9) && !P.near(x, y, .2); }
   #done(kind, who) { this.past = [kind, ...this.past].slice(0, 2); if (who) this.cast = [who]; this.t = rand(55, 100); this.idle = 0; this.last = kind; this.g.bus.emit('jump', kind); }
-  #hit(cry, pos) { const { audio, player: p } = this.g; audio.hush(.05); audio.play('sting', { vol: .85, wet: .1 }); audio.play('subdrop', { vol: .55 }); for (const [n, o] of cry) audio.play(n, pos ? { ...o, pos, ref: 2.5 } : o); audio.play('gasp', { vol: .7, wet: .05, delay: .5 }); p.shake = Math.max(p.shake, 1.3); this.g.menace.strike(.8); }
+  #hit(cry, pos) { const { audio, player: p } = this.g; audio.hush(.05); audio.play('sting', { vol: .85, wet: .1 }); audio.play('subdrop', { vol: .55 }); for (const [n, o] of cry) audio.play(n, pos ? { ...o, pos, ref: 2.5 } : o); audio.play('gasp', { vol: .7, wet: .05, delay: .5 }); p.shake = Math.max(p.shake, 1.0); p.kick(-.9, 1.6, Math.random() < .5 ? 1.3 : -1.3); this.g.menace.strike(.8); }
   /** A face, in yours. free: it need not have floor to stand on, there is a door between you. */
   async loom(kind, { who, free, hold = .42, yaw = this.g.player.yaw, over } = {}) {
     const { g } = this, p = g.player, k0 = this.#who(who), C = CAST[k0]; if (!C || (!free && !this.#room(yaw, C.to + .25))) return false; this.busy = true; this.#done(kind, k0);

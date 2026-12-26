@@ -1,9 +1,9 @@
-import { splatter } from './splatter.js';
+import { Lens } from './splatter.js';
 import './ui.css';
 const el = (c, h = '', p) => { const e = document.createElement('div'); e.className = c; e.innerHTML = h; p.append(e); return e; };
 const NAMES = { santa: ['Santa', '#d8746a'], monster: ['Santa', '#d8746a'], whisper: ['Santa', '#a8605a'], marnie: ['Marnie', '#9cc28a'], tobias: ['Tobias', '#d0b070'], pip: ['Pip', '#8fb4d8'], wren: ['You', '#d8c8a0'], pa: ['Loudspeaker', '#d8746a'] };
 export class Hud {
-  constructor(store) { const u = this.root = document.getElementById('ui'); this.store = store; this.game = el('game off', '', u); const g = this.game; this.dotE = el('dot', '', g); this.pE = el('prompt off', '', g); this.oE = el('obj off', '', g); this.sE = el('sub off', '', g); this.hE = el('hint', '', g); this.cE = el('cursor off', '', g); this.gaE = el('gauge off', '<span></span>', this.cE); this.tE = el('torch off', '<div><span></span></div><p style="margin:0">R to wind</p>', g); this.saveE = el('save off', 'Progress saved', g); this.kE = el('pock off', '', g); this.eE = el('noiseM', '<div><span></span></div><p>Noise</p>', g); this.cardE = el('card off', '', u); this.aE = el('award off', '', u); this.gE = el('glass off', '', g); this.nE = el('tally off', '', g); this.fE = el('fast off', '', u); this.lp = null; }
+  constructor(store) { const u = this.root = document.getElementById('ui'); this.store = store; this.game = el('game off', '', u); const g = this.game; this.dotE = el('dot', '', g); this.pE = el('prompt off', '', g); this.oE = el('obj off', '', g); this.sE = el('sub off', '', g); this.hE = el('hint', '', g); this.cE = el('cursor off', '', g); this.gaE = el('gauge off', '<span></span>', this.cE); this.tE = el('torch off', '<div><span></span></div><p>R to wind</p>', g); this.saveE = el('save off', 'Progress saved', g); this.kE = el('pock off', '', g); this.eE = el('noiseM', '<div><span></span></div><p>Noise</p>', g); this.cardE = el('card off', '', u); this.aE = el('award off', '', u); this.gE = el('glass off', '', g); this.nE = el('tally off', '', g); this.fE = el('fast off', '', u); this.lp = null; }
   show(v) { this.game.classList.toggle('off', !v); }
   prompt(t) { if (t === this.lp) return; this.lp = t; if (t) this.pE.innerHTML = `<b>E</b>${t}`; this.pE.classList.toggle('off', !t); }
   objective(t) { this.oE.classList.add('off'); clearTimeout(this.ot); if (t) this.ot = setTimeout(() => { this.oE.textContent = t; this.oE.classList.remove('off'); }, 500); this.objText = t; }
@@ -27,11 +27,9 @@ export class Hud {
   award(name) { this.aE.innerHTML = `<small>Achievement</small>${name}`; this.aE.classList.remove('off'); clearTimeout(this.at); this.at = setTimeout(() => this.aE.classList.add('off'), 4600); }
   /** Spatter across the picture. Painted once, shown for a moment, never over the title or the menus. */
   /** Drawn while loading, so the moment it is needed costs nothing. */
-  #lens() { if (this.bE) return; const c = this.bE = splatter(); c.className = 'blood off'; this.game.prepend(c); }
+  #lens() { if (this.lens) return; this.lens = new Lens(); this.game.prepend(this.lens.el); }
   warm() { this.#lens(); }
-  blood(sec = 2.2) {
-    this.#lens();
-    this.bE.classList.remove('off'); clearTimeout(this.bt); this.bt = setTimeout(() => this.bE.classList.add('off'), sec * 1000);
-  }
+  /** amount: .3 a few flecks, 1 everything. */
+  blood(sec = 2.2, amount = 1) { this.#lens(); this.lens.hit(sec, amount); }
   card(h, p) { if (!h && !p) { this.cardE.classList.add('off'); return; } this.cardE.innerHTML = `${h ? `<h2>${h}</h2>` : ''}${[].concat(p || []).map(x => `<p>${x}</p>`).join('')}`; this.cardE.classList.remove('off'); }
 }
