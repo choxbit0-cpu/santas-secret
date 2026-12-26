@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Materials } from '../render/Materials.js';
-import { expand } from './squeeze.js'; import { cells } from '../world/cells.js';
+import { expand } from './squeeze.js'; import { Takes } from '../audio/takes.js'; import { cells } from '../world/cells.js';
 const TEX = ['floor', 'timber', 'pine', 'brick', 'plaster', 'iron', 'steel', 'paint', 'felt', 'leather', 'skin', 'concrete', 'snowfield'];
-const MODELS = ['factory', 'factory_dyn', 'santa_human', 'santa_monster', 'elf_marnie', 'elf_pip', 'elf_tobias', 'player_arm', 'player_grip', 'stores', 'stores_dyn', 'elf_taken', 'elf_you', 'works', 'works_dyn', 'nutcracker', 'basement', 'basement_dyn', 'office', 'office_dyn', 'yard', 'yard_dyn', 'home', 'home_dyn', 'prototype', 'forgotten', 'choir'];
+const MODELS = ['factory', 'factory_dyn', 'santa_human', 'santa_monster', 'elf_marnie', 'elf_pip', 'elf_tobias', 'player_arm', 'player_grip', 'stores', 'stores_dyn', 'elf_taken', 'elf_you', 'works', 'works_dyn', 'nutcracker', 'basement', 'basement_dyn', 'office', 'office_dyn', 'yard', 'yard_dyn', 'home', 'home_dyn', 'prototype', 'forgotten', 'choir', 'drawers', 'sack'];
 /** In the single-file build every asset is a block of text further down the page. The game starts before the browser has read that far,
  *  so a block is waited for, taken as soon as the one after it has begun, and thrown away. */
 async function part(p) { for (; ;) { const e = document.querySelector(`script[data-a="${p}"]`); if (e && (e.nextElementSibling || document.readyState !== 'loading')) { const t = e.textContent; e.remove(); return t; } if (!e && document.readyState !== 'loading') throw new Error('missing ' + p); await new Promise(r => setTimeout(r, 25)); } }
@@ -22,6 +22,7 @@ export class Assets {
     this.areas = { factory: {}, stores: {}, works: {}, basement: {}, office: {}, yard: {}, home: {} }; for (const [n, a] of Object.entries(this.areas)) track(url(n + '.json').then(u => fetch(u)).then(r => r.json()).then(j => { a.layout = j; }));
     track(url('nutcracker.json').then(u => fetch(u)).then(r => r.json()).then(j => { this.nutPivots = j; })); track(url('prototype.json').then(u => fetch(u)).then(r => r.json()).then(j => { this.protoPivots = j; }));
     track((E ? url('env.bin').then(u => fetch(u)).then(r => new Response(r.body.pipeThrough(new DecompressionStream('gzip')))) : url('env.bin').then(u => fetch(u))).then(r => r.arrayBuffer()).then(b => { this.env = new Uint16Array(b); }));
+    /* the recorded voices are not waited for: nobody speaks until long after the first picture */ this.takes = Promise.all([url('voices.json').then(u => fetch(u)).then(r => r.json()), url('voices.bin').then(u => fetch(u)).then(r => E ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))) : r).then(r => r.arrayBuffer())]).then(([l, b]) => new Takes(l, b)).catch(() => null);
     await Promise.all(jobs); const T = this.tex, A = this.areas; this.layout = A.factory.layout; this.mat = A.factory.mat = new Materials(T); A.stores.mat = new Materials({ ...T, lmA: T.stores_lmA, lmB: T.stores_lmB }, this.mat); A.works.mat = new Materials({ ...T, lmA: T.works_lmA, lmB: T.works_lmB }, this.mat); A.basement.mat = new Materials({ ...T, lmA: T.basement_lmA, lmB: T.basement_lmB }, this.mat); for (const n of ['office', 'yard', 'home']) A[n].mat = new Materials({ ...T, lmA: T[n + '_lmA'], lmB: T[n + '_lmB'] }, this.mat); return this;
   }
 }

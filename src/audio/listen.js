@@ -2,7 +2,7 @@
  *  the eighties: no dictionary, no network, any language or accent. Not sure means no answer. */
 const SR = 22050, N = 512, HOP = 220, NM = 24, NC = 12;
 /** What can be understood. The words are only a suggestion: whatever was said when asked is what it will know. */
-export const PHRASES = [['santa', 'Santa'], ['hello', 'Hello'], ['help', 'Help me'], ['please', 'Please'], ['away', 'Go away'], ['where', 'Where are you']];
+export const PHRASES = [['santa', 'Santa'], ['hello', 'Hello'], ['help', 'Help me'], ['please', 'Please'], ['away', 'Go away'], ['where', 'Where is Santa'], ['brag', 'You didn’t get me'], ['brave', 'I’m not scared']];
 /** Worst fit that still counts. Measured on five voices: about three in four recognised, one ordinary sentence in fourteen mistaken. */
 const NEAR = 2.85;
 const cos = Float64Array.from({ length: N }, (_, i) => Math.cos(2 * Math.PI * i / N)), sin = Float64Array.from({ length: N }, (_, i) => Math.sin(2 * Math.PI * i / N));

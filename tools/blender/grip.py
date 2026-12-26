@@ -4,10 +4,11 @@ import sys, math, numpy as np
 from geo import *
 def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def lerp(a, b, t): t = np.asarray(t)[..., None]; return np.asarray(a) * (1 - t) + np.asarray(b) * t
-G = Geo(); A = np.array
-W = A([.036, -.038, -.040]); D = A([.34, -.70, -.62]); D = D / np.linalg.norm(D); BR = .0176
+# a right hand, the way anybody holds a torch: back of it outwards, thumb along the top, fingers underneath. Modelled upside down and turned over on the way out.
+G = Geo(); G.at(S(1, 1, -1)); A = np.array
+W = A([.046, -.046, .004]); D = A([.30, -.78, .55]); D = D / np.linalg.norm(D); BR = .0176
 pol = lambda r, a, y: A([r * math.cos(math.radians(a)), y, r * math.sin(math.radians(a))])
-# four fingers over the top and down the far side, each a little different: index loose, little finger tight
+# four fingers under it and up the far side, each a little different: index loose, little finger tight
 FN = [[pol(.0365, 40 + o, y), pol(.0345, 102 + o, y + .002), pol(.0282, 160 + o * 1.3, y + .003 + t), pol(.0262, 214 + o * 1.8, y + .003 + t * 2)] for y, o, t in ((.0300, -7, .001), (.0100, 0, 0), (-.0098, 3, -.0005), (-.0275, 9, .0005))]
 RF = (.0095, .0098, .0094, .0084)
 TH = [A([.026, -.012, -.034]), A([.010, .030, -.034]), A([-.0150, .0500, -.0235]), A([-.0285, .0590, -.0045])]
@@ -41,7 +42,7 @@ for d_, tn, isn in ((h, 8000, 0), (nails, 700, 1)):
     else: C = lerp(C, col("#6a3a30"), np.clip(ss(.9, .55, f.cavity(h, V, N, .0025)), 0, 1) * .35)
     G.add(V, N, cubeuv(V, N, TILE["skin"]), C, F, "skin")
 # sleeve and its cuff: heavy felt, a rolled fleece edge, folds that run round
-f = Field((-.02, -.32, -.33), (.23, .02, .02), .0030, 5); big, small = f.noise(.05, 2), f.noise(.012, 2); a, b = W + D * .040, W + D * .30; d, t = f.cap(a, b, .0335, .052, ret_t=True); P = np.stack([f.X, f.Y, f.Z], -1) - a; al = P @ D
+f = Field((-.03, -.37, -.08), (.23, .02, .25), .0030, 5); big, small = f.noise(.05, 2), f.noise(.012, 2); a, b = W + D * .040, W + D * .30; d, t = f.cap(a, b, .0335, .052, ret_t=True); P = np.stack([f.X, f.Y, f.Z], -1) - a; al = P @ D
 d = np.maximum(d, -al) - .0022 * np.sin(al * 210 + big * 4) * ss(.03, .07, al) + big * .0022; hol = f.cap(W, W + D * .062, .0265, .0275); u = norm(np.cross(D, A([0, 0, 1.]))); v = np.cross(D, u); rr = np.sqrt((P @ u) ** 2 + (P @ v) ** 2)
 cf = np.sqrt((rr - .0320) ** 2 + ((al - .010) * .62) ** 2) - .0118 + small * .0022 + big * .001; d = np.maximum(smin(d, cf, .003), -hol); V, N, F = f.mesh(d, 3600); tr = ss(.0035, .0005, f.sample(cf, V)); C = lerp(col("#34583a"), col("#eadfc8"), tr) * (f.cavity(d, V, N, .009) * (1 + .16 * f.sample(small, V)))[:, None]; C = lerp(C, col("#050403"), ss(.004, -.001, f.sample(hol, V)) * .8)
 G.add(V, N, cubeuv(V, N, TILE["felt"] * .7), C, F, "felt")

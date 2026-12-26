@@ -5,16 +5,20 @@ import { PAPERS, RECORD } from './papers.js';
 import { drawIcons } from './icons.js';
 import { Bag } from '../ui/Bag.js';
 export const ITEMS = {
-  mint: { name: 'Peppermint', text: 'Steadies your breath. For a short while you can run further and tire less.', stack: 3, use: 'Eat it', model: ['mint', 5] },
-  soldier: { name: 'Wind-up soldier', text: 'Set it down and walk away. It starts to march after a moment, and it is loud.', stack: 2, use: 'Wind it and set it down', model: ['toy_soldier', 1.5] },
-  key: { name: 'Cage key', text: 'Brass. The tag says RECORDS in a careful hand.', stack: 1, model: ['key', 5] },
-  gloves: { name: 'Pip’s gloves', text: 'Child sized. There is chalk on the fingertips.', stack: 1, model: ['gloves', 2.6] },
-  bigkey: { name: 'Winding key', text: 'Brass, as long as my forearm. Nothing on the benches is big enough to need it.', stack: 1, model: ['bigkey', 2.6] },
-  cord: { name: 'Second cord', text: 'Red cloth over copper, with a brass plug at each end. It was tucked in under the blanket like a doll.', stack: 1, model: ['cord', 3] },
-  handle: { name: 'Winch handle', text: 'Iron, and so cold it ought to burn. It does not.', stack: 1, model: ['handle', 1.6] },
-  bundle: { name: 'Red bundle', text: 'Two hands in a piece of red felt. An old man’s, with a chisel scar on the thumb. They are still warm.', stack: 1, model: ['bundle', 2.4] },
-  drum: { name: 'Toy drum', text: 'Stock. It belongs on shelf C2.', stack: 1, model: ['toy_drum', 1.7] },
-  bear: { name: 'Bear', text: 'Stock. It belongs on shelf B5.', stack: 1, model: ['toy_bear', 1.7] },
+  mint: { name: 'Peppermint', text: 'Settles your breathing. You can run further for a bit.', stack: 3, use: 'Eat it', model: ['mint', 5] },
+  soldier: { name: 'Wind-up soldier', text: 'Set it down and walk away. It waits a moment, then starts marching. It’s loud.', stack: 2, use: 'Wind it and set it down', model: ['toy_soldier', 1.5] },
+  key: { name: 'Cage key', text: 'Brass. The tag says RECORDS in very careful handwriting.', stack: 1, model: ['key', 5] },
+  storekey: { name: 'Stores key', text: 'Iron, with a bit of red string. The tag says STORES.', stack: 1, model: ['doorkey', 4.4] },
+  shutkey: { name: 'Shutter key', text: 'The tag says SHUTTERS. Somebody’s chewed the string.', stack: 1, model: ['doorkey', 4.4] },
+  sackkey: { name: 'Bench room key', text: 'Warm. It’s been in somebody’s glove.', stack: 1, model: ['doorkey', 4.4] },
+  fitkey: { name: 'Fitting room key', text: 'The tag says FITTING ROOM, and under that, “knock first.”', stack: 1, model: ['doorkey', 4.4] },
+  gloves: { name: 'Pip’s gloves', text: 'Child sized. There’s chalk on the fingertips.', stack: 1, model: ['gloves', 2.6] },
+  bigkey: { name: 'Winding key', text: 'Brass, and as long as my forearm. Nothing on the benches is big enough to need this.', stack: 1, model: ['bigkey', 2.6] },
+  cord: { name: 'Second cord', text: 'Red cloth over copper, with a brass plug at each end. It was tucked up in bed like a doll.', stack: 1, model: ['cord', 3] },
+  handle: { name: 'Winch handle', text: 'Iron. It’s so cold it ought to burn, but it doesn’t.', stack: 1, model: ['handle', 1.6] },
+  bundle: { name: 'Red bundle', text: 'Two hands wrapped in red felt. An old man’s, with a chisel scar on the thumb. They’re still warm.', stack: 1, model: ['bundle', 2.4] },
+  drum: { name: 'Toy drum', text: 'Stock. This goes on shelf C2.', stack: 1, model: ['toy_drum', 1.7] },
+  bear: { name: 'Bear', text: 'Stock. This goes on shelf B5.', stack: 1, model: ['toy_bear', 1.7] },
 };
 export const SLOTS = 6;
 export class Pockets {

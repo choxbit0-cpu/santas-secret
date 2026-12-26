@@ -10,8 +10,8 @@ export class Frights {
   get bright() { const g = this.g, p = g.player; return g.state === 'play' && (g.bench.active || (p.enabled && p.canMove && !p.look && !p.override)) && !p.rush && !g.hud.talking && !g.jumps.busy && !g.repair.active && !g.board.active && !g.stock.active && !g.haunt.active && !g.choir.on && g.fear < .3 && !HUNTERS.some(([a]) => g[a].active) && this.crew.length > 0; }
   get crew() { return ['marnie', 'pip', 'tobias'].map(n => this.g.elves[n]).filter(e => e.visible && Math.hypot(e.root.position.x - this.g.player.x, e.root.position.z + this.g.player.y) < 14); }
   update(dt) {
-    if (!this.busy && this.bright && (this.still -= dt) <= 0) { if (!this.days.length) { this.days = Object.keys(DAYS).sort(() => Math.random() - .5); if (!this.stood) this.days = ['stands', ...this.days.filter(k => k !== 'stands')]; this.stood = true; } const k = this.days.shift(); this.still = 6; this.busy = true; this.last = k; DAYS[k].call(this, this.g, this.g.player).then(ok => { this.busy = false; if (ok !== false) { this.still = rand(38, 70); this.g.bus.emit('fright', k); } }); return; }
-    if (this.busy || this.g.jumps.busy || !this.ready) return; if ((this.wait -= dt) > 0) return; if (!this.deck.length) this.deck = Object.keys(SCARES).sort(() => Math.random() - .5); const k = this.deck.shift(); this.wait = 3; this.busy = true; this.last = k; SCARES[k].call(this, this.g, this.g.player).then(ok => { this.busy = false; if (ok !== false) { this.wait = rand(16, 36); this.g.bus.emit('fright', k); } });
+    if (!this.busy && this.bright && (this.still -= dt) <= 0) { if (!this.days.length) { const H = this.g.heat; this.days = Object.keys(DAYS).filter(k => H > .2 || k === 'aside' || k === 'stopped').sort(() => Math.random() - .5); if (H > .2 && !this.stood) this.days = ['stands', ...this.days.filter(k => k !== 'stands')]; if (H > .2) this.stood = true; } const k = this.days.shift(); this.still = 6; this.busy = true; this.last = k; DAYS[k].call(this, this.g, this.g.player).then(ok => { this.busy = false; if (ok !== false) { this.still = rand(38, 70); this.g.bus.emit('fright', k); } }); return; }
+    if (this.busy || this.g.jumps.busy || !this.ready) return; if ((this.wait -= dt) > 0) return; if (!this.deck.length) this.deck = Object.keys(SCARES).filter(k => (FROM[k] ?? 0) <= this.g.heat).sort(() => Math.random() - .5); const k = this.deck.shift(); this.wait = 3; this.busy = true; this.last = k; SCARES[k].call(this, this.g, this.g.player).then(ok => { this.busy = false; if (ok !== false) { this.wait = rand(16, 34) * (2.1 - 1.1 * this.g.heat); this.g.bus.emit('fright', k); } });
   }
   /** A point at an angle from where the player is looking, if somebody could stand there and be seen. */
   at(a, d) { const g = this.g, p = g.player, x = p.x - Math.sin(p.yaw + a) * d, y = p.y + Math.cos(p.yaw + a) * d, P = g.world.phys; return !P.near(x, y, .28) && P.sees(p.x, p.y, x, y, .9) ? [x, y] : null; }
@@ -22,6 +22,8 @@ export class Frights {
   get days_() { return DAYS; }
   gone() { if (this.mine) this.g.elves.taken.visible = false; this.mine = false; }
 }
+/** The first shift only has noises. People come later, and they come closer. */
+const FROM = { feet: 0, knocks: 0, ball: 0, late: .3, name: .3, breath: .3, wave: .3, watcher: .3, tracks: .5, behind: .5, echo: .3, closer: .55 };
 const SCARES = {
   /** Small feet run up behind and stop. */
   async feet(g, p) { const a = Math.PI + rand(-.7, .7); for (let k = 0; k < 9; k++) { const d = 7.5 - k * .75, y = p.yaw + a; g.audio.play('step' + g.world.surface(p.x, p.y), { vol: .5 + k * .05, rate: 1.35 + Math.random() * .2, pos: B(p.x - Math.sin(y) * d, p.y + Math.cos(y) * d, .1), ref: 2 }); await g.wait(.135); } await g.wait(.7); g.audio.play('breathIn', { vol: .5, rate: 1.4, pos: B(p.x + Math.sin(p.yaw) * .7, p.y - Math.cos(p.yaw) * .7, 1), ref: 1 }); },
@@ -51,7 +53,7 @@ const SCARES = {
   },
 };
 /** Said without looking up, and without stopping work. */
-const ASIDES = [['marnie', 'Do not turn round, love.'], ['tobias', 'It is standing behind you.'], ['marnie', 'Keep working. He is watching your hands.'], ['tobias', 'You asked me that yesterday.'], ['marnie', 'There is somebody under your bench, love.']];
+const ASIDES = [['marnie', 'Don’t turn round, love.'], ['tobias', 'It’s right behind you.'], ['marnie', 'Keep working. He’s watching your hands.'], ['tobias', 'You asked me that yesterday.'], ['marnie', 'There’s somebody under your bench, love.']];
 const DAYS = {
   /** Broad daylight, and he is standing at the far end of the room with his hands at his sides. Look away and he is nearer. */
   async stands(g, p) {

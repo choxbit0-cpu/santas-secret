@@ -1,0 +1,10 @@
+// Reads every line out loud, once. Copy it into a folder with kokoro-js installed and the model in ./m, then: node record.mjs lines.json takes <part> <parts>
+import fs from 'node:fs'; import crypto from 'node:crypto'; import { KokoroTTS } from 'kokoro-js'; import { env } from '@huggingface/transformers';
+env.allowRemoteModels = false; env.localModelPath = './';
+const [file, out, part = 0, parts = 1] = process.argv.slice(2), V = './node_modules/kokoro-js/voices';
+/** Who plays whom, and how fast. Santa is two people at once. */
+export const CAST = { santa: ['bm_daniel', .98], whisper: ['bm_daniel', .92], marnie: ['bf_emma', 1.05], tobias: ['bm_fable', .97], pip: ['bf_lily', .86], wren: ['bf_isabella', .92] };
+{ const r = n => new Float32Array(fs.readFileSync(`m/voices/${n}.bin`).buffer.slice(0)), a = r('bm_george'), b = r('bm_lewis'), m = a.map((x, i) => x * .5 + b[i] * .5); if (!fs.existsSync('blend.ok') && +part === 0) { fs.writeFileSync(V + '/bm_daniel.bin', Buffer.from(m.buffer)); fs.writeFileSync('blend.ok', ''); } else while (!fs.existsSync('blend.ok')) await new Promise(r => setTimeout(r, 200)); }
+const say = t => t.replace(/[’‘]/g, "'").replace(/[“”]/g, '').replace(/\bShh\b/g, 'Shush').replace(/\bHm\./g, 'Hmm.').replace(/\bB5's\b/g, 'B five is').replace(/\bS\. C\./g, 'S C'), L = JSON.parse(fs.readFileSync(file)); fs.mkdirSync(out, { recursive: true }); const tts = await KokoroTTS.from_pretrained('m', { dtype: 'q8', device: 'cpu', session_options: { intraOpNumThreads: 3 } }); let n = 0;
+for (const [i, [w, t, slow]] of L.entries()) { if (i % parts !== +part || w === 'whisper' && L.some(q => q[0] === 'santa' && q[1] === t)) continue; const f = `${out}/${w}-${crypto.createHash('sha1').update(t).digest('hex').slice(0, 14)}.i16`; if (fs.existsSync(f)) continue; const [voice, speed] = CAST[w], a = await tts.generate(say(t), { voice, speed: slow || speed }); fs.writeFileSync(f, Buffer.from(Int16Array.from(a.audio, v => Math.max(-1, Math.min(1, v)) * 32767).buffer)); if (++n % 20 === 0) console.log(n, i, L.length); }
+console.log('done', n);

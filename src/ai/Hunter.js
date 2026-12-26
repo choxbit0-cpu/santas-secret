@@ -7,7 +7,7 @@ export class Hunter {
   begin(phase, x, y) { const s = this.s; this.active = true; this.phase = phase; this.spring = [1, 1, .66, .33, .33][phase]; s.stop(); s.at(x, -y, 0); s.visible = true; s.form = 'monster'; s.hunch = s.hunchT = 1; s.twitch = .5; s.jaw = .3; s.look = { ...s.look, w: 1, speed: 8, max: 1.4, target: () => this.g.r.camera.position }; this.immune = 0; this.round = 0; this.window = undefined; this.fsm.go(phase === 4 ? 'run' : phase === 3 ? 'crawl' : 'prowl'); }
   end() { this.active = false; this.s.speed = 0; this.s.stop(); if (this.fsm.name !== 'idle') this.fsm.go('idle'); }
   get xy() { return [this.s.root.position.x, -this.s.root.position.z]; }
-  dist() { const [x, y] = this.xy; return Math.hypot(x - this.g.player.x, y - this.g.player.y); }
+  dist() { const [x, y] = this.xy, d = Math.hypot(x - this.g.player.x, y - this.g.player.y); return this.s.over ? Math.max(1.4, d) : d; }
   sees() { return this.g.world.phys.sees(...this.xy, this.g.player.x, this.g.player.y, 1.0); }
   get reaching() { return this.active && this.fsm.name === 'reach' && this.fsm.time > .45; }
   grab(r) { if (this.dist() < r && this.sees()) { this.active = false; this.g.bus.emit('caught', this); return true; } return false; }

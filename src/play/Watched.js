@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { B, rand, clamp, damp } from '../core/util.js';
 import { HUNTERS } from './Baubles.js';
-const PAIRS = 7, LIES = ['He is standing behind you', 'Do not look at it', 'You have done this before', 'You are not Wren', 'Go back to sleep', 'Stop reading and turn round', 'There were four of you', 'It likes it when you hide'];
+const PAIRS = 7, LIES = ['He’s standing behind you', 'Don’t look at it', 'You’ve done this before', 'You’re not Wren', 'Go back to sleep', 'Stop reading and turn round', 'There used to be four of you', 'It likes it when you hide'];
 function iris() { const c = document.createElement('canvas'); c.width = 32; c.height = 16; const x = c.getContext('2d'); for (let j = 0; j < 16; j++) for (let i = 0; i < 32; i++) { const u = (i - 15.5) / 15, v = (j - 7.5) / 7, lid = 1 - u * u, r = Math.hypot(u * 2.1, v); if (Math.abs(v) > lid) continue; const p = r < .34 ? 0 : r < .9 ? 1 : .42; x.fillStyle = p ? `rgb(${255 * p},${205 * p},${120 * p})` : '#000'; x.fillRect(i, j, 1, 1); } const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; return t; }
 export class Watched {
   constructor(g) {

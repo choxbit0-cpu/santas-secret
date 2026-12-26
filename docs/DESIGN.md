@@ -329,8 +329,13 @@ Text and menus stay sharp. Anything measured in lines (dust, steam, snow) reads 
 
 ### Decision: what the monster is
 
-Pale, flat-topped head, round black eyes with one point of light, and a mouth that has slid down onto the chest. It does not open. It gets longer
-as he gets near (`Santa.js`, the jaw bone is scaled, not turned). The inside is a hole: black, whatever light is on it.
+Santa, pulled. About 2.9 m of him, thin, grey-white, in the same suit gone nearly black with dirt and blood. His own face (`tools/blender/visage.py`):
+an old man starved, solid black eyes, two rows of teeth, and a jaw that drops much too far. The beard hangs from the jaw bone, never from the skull,
+so it cannot climb over the mouth. He is a little larger every shift (`Game.play`, `santa.size`).
+In a catch his arms go round you (`santa.embrace`); reaching straight ahead put a sleeve in front of the face.
+
+- **Nutcracker**: bone face, slab jaw, square teeth, shako. **Prototype**: carved ash, half a plaster mask winking, peg teeth, a beard of nails.
+- **The change** (`Santa.js`, `#broken`): he falls, twitches, stretches, bends the wrong ways, whips upright. Short changes use the old standing version.
 
 ## Fun
 
@@ -356,9 +361,13 @@ What dragged: talk that could not be hurried, waiting to be allowed to move, and
 
 ## Sound
 
-Nothing is recorded. `tools/sampler.mjs` writes `sound-sampler.wav` for judging the voices and creatures on their own.
+Only the voices are recorded. Everything else is made while the game loads.
 
-- `src/audio/speech.js`: a talking machine. Text becomes phonemes (`words.js`, written by hand for every word in the script), phonemes drive vocal cords,
+- `src/audio/takes.js`: the recorded lines, in one file (`voices.bin`) with a list of where each begins (`voices.json`). Read by Kokoro, an open voice model, with `tools/voices`.
+  Santa, the loudspeaker and the monster are one recording: the monster is played lower, with a second throat under it and a rattle, the loudspeaker through a horn. The whisper is Santa with the voice taken out and the breath left in.
+- `tools/voices/lines.mjs` finds every line in the scripts. Lines with a gap in them are listed there in every way they can be filled. A changed line has to be recorded again.
+- No sound plays twice running, and every one is played very slightly higher or lower each time, except the ones with a tune. A footstep is a heel, a toe and some of the floor.
+- `src/audio/speech.js`: what says a line that has no recording. A talking machine. Text becomes phonemes (`words.js`, written by hand for every word in the script), phonemes drive vocal cords,
   breath, five throat resonances and a hiss. A new line of dialogue needs its new words adding to `words.js`, otherwise it is guessed.
   The numbers were tuned by scoring how often a spoken word was closest to a clear reading of the same word out of 353.
 - `src/audio/creatures.js`: breathing, screams and handling noises, from the same vocal cords.
@@ -372,7 +381,7 @@ Nothing is recorded. `tools/sampler.mjs` writes `sound-sampler.wav` for judging 
 ## The microphone
 
 Optional, asked for once, off until allowed. `src/audio/Mic.js` measures loudness against the room and against the player's usual voice, less when the game itself is loud.
-Nothing leaves the page. Recordings live in memory only; the outlines of the six taught phrases (not sound) are kept in `ss.words`.
+Nothing leaves the page. Recordings live in memory only; the outlines of the eight taught phrases (not sound) are kept in `ss.words`, and what you said you liked in `ss.tale`.
 
 | How loud | He comes | He half hears it |
 | --- | --- | --- |
@@ -387,6 +396,10 @@ Nothing leaves the page. Recordings live in memory only; the outlines of the six
   Comparing with the game's own voices was tried and was no better than guessing.
 - `src/play/Voice.js`: who answers. Santa by the phrase, sometimes in your voice. The Prototype repeats you in pieces. Someone inside the Nutcracker does too. The sewn-up elves hum along.
   With nobody there, it sometimes comes back late from behind you.
+- Whole sentences (`src/audio/Ears.js`): the browser's own speech recognition, only where it can run on this computer (`processLocally`). Never the kind that sends sound away. Without it, the taught phrases do the same jobs.
+- `src/play/sense.js` works out what kind of thing a sentence is. `src/play/Tempt.js` is what comes of it: ask where he is and he comes round the corner, brag and he runs, be kind and he loses his place, offer a cookie and he looks for it.
+  With nobody hunting you he walks out all the same, at most once every 45 seconds, and then he is in your face (never if jump scares are off). Marnie, Tobias and Pip have their own answers to everything.
+- `src/play/Drop.js`: say you like something and a very large one falls on you a minute or two later, with a shadow, a whistle and 1.9 seconds to move. Being under it costs a checkpoint, so it never comes while something is hunting you, nor in the last shift. It falls again after the ending, and that one does not miss.
 - Santa talks while he hunts with or without a microphone. `src/characters/manner.js`: his face stays on you as he walks off, his head tips over while you look at him.
 
 ## Architecture
@@ -480,3 +493,38 @@ The good one is the Santa everybody knows: red cheeks, a closed smile, white glo
 He turns in front of the player (`Santa.become`). Both bodies stand in the same skeleton. The bones slide from one build to the other, so arms, fingers and face really stretch, and he is pulled taller in five jerks with a crack for each. The red goes out of the suit from the boots and hands upwards, the cloth rots through, and the face goes last. The same change runs backwards.
 
 Where it happens: far away in the first blackout, close up at the stores cage in shift two, before the final hunt, quickly when he finds somebody in his office or in The Long Night, and backwards when he loses you there or when he is wound up in Good Hands. The light stays plain until his face goes, because red light hides a red suit losing its colour.
+
+## Decision: cosy first
+
+`Game.heat` runs from 0 in Shift 1 to 1 in Shift 5. Frights, jumpscares, the state of the music box and the way he catches you all read it.
+In Shift 1 he only taps you on the shoulder. Later there are four kinds of catch, never the same twice running, and sometimes a second face after the dark.
+
+## Decision: the sack
+
+Being caught by the monster in Shifts 2 and 5 can end in his sack (`src/story/Sack.js`): the ride, his workroom under the red door, a key in one of twelve drawers,
+and him walking the gallery between you and the stair. The first catch of a shift always, then every third. Caught twice down there, he loses interest and the
+story picks up where it was, so nobody can be stuck. Kicking the sack six times puts the key in the first drawer you open.
+
+## Decision: keys live in drawers
+
+`src/play/Drawers.js` places chests and hides one key among them, by the count of drawers opened and not by which, so bad luck has a limit.
+
+## Decision: over, not only under
+
+Space hops; near something low it climbs (`Player.js`). He can climb too. Holding Space still hurries quiet scenes.
+
+## Decision: draw what is seen
+
+`src/render/Sight.js` asks the graphics card, box by box, whether a block of the building, a square of floor with its props, or a person would reach the screen.
+What would not is left out, and hidden people move twenty times a second instead of every frame. Anything that appears, jumps or cuts is drawn at once and asked about later.
+Far-off coats lose hairs (`Rig.thin`). `src/dev/perf.js`: `versus` times it on and off in turn, `honest` compares pictures with and without it.
+The robot does not draw most frames; `drive.loud(true)` makes it. A measurement without that measures nothing.
+
+## Decision: two sets of lines
+
+The kind Santa is cheerful over the loudspeaker in Shift 1; the other one taunts. All 695 spoken lines were made with Kokoro-82M (Apache-2.0) and then
+roughened: drifting pitch, less fizz, breaths, chest. `src/play/Score.js` puts a worn music box with missing teeth somewhere far off.
+
+## Decision: the title has company
+
+`src/ui/Stage.js`: he stands there with the sack and the elves in it, then the light goes and somebody else is standing there.

@@ -7,8 +7,12 @@ export function soak(root, at, { amount = .9, only = null, colour = [.19, .017, 
 }
 const ball = (x, y, z, cx, cy, cz, r) => Math.max(0, 1 - Math.hypot(x - cx, y - cy, z - cz) / r);
 const tinted = (geo, mat, c) => { const n = geo.attributes.position.count, a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const k = .85 + .3 * Math.random(); a.set([Math.sqrt(c[0] * k), Math.sqrt(c[1] * k), Math.sqrt(c[2] * k), 1], i * 4); } geo.setAttribute('_tint', new THREE.BufferAttribute(a, 4)); const m = new THREE.Mesh(geo, mat); m.castShadow = false; m.receiveShadow = true; return m; };
-/** Santa's other shape: hands to the wrist, the bottom of the mouth, and what has run out of it. */
-export function bloodySanta(form) { soak(form.o, (x, y, z) => Math.max(Math.abs(x) > .40 ? Math.min(1, (.77 - y) / .20) : 0, z > .02 ? Math.max(.75 * ball(x, y, z, 0, 1.44, .22, .15), .9 * ball(x * 1.6, y * .5, z, 0, .5 * 1.24, .17, .16)) : 0), { amount: .93 }); }
+/** Santa's other shape: up to the elbows, all down his front and beard, and thrown over the rest of him in handfuls. None of it is his. */
+export function bloodySanta(form) {
+  const splash = (x, y, z) => Math.sin(x * 11 + 2.1) * Math.sin(y * 7.3 + .4) * Math.sin(z * 12 + 1.1) + .55 * Math.sin(x * 23 - y * 17 + 1) * Math.sin(y * 24 + z * 21);
+  /* first the dirt: soot, earth and whatever is on the floors down there, worst at the bottom */ soak(form.o, (x, y, z) => y < 2.2 ? Math.max(Math.min(.95, (1.15 - y) / .9), Math.min(.75, Math.max(0, splash(z + 1, y * 1.3, x + 2) - .15) * 1.8)) : 0, { amount: .82, only: /felt|fur|leather/, colour: [.035, .026, .020] });
+  soak(form.o, (x, y, z) => Math.max(Math.abs(x) > .245 ? Math.min(1, (1.38 - y) / .30) : 0, z > .02 ? Math.max(.80 * ball(x, y, z, 0, 2.40, .16, .15), .95 * ball(x * 1.5, y * .42, z, 0, .42 * 2.06, .15, .19), .8 * ball(x * 1.2, y * .6, z, .04, .6 * 1.30, .13, .17)) : 0, y < 2.20 ? Math.min(.95, Math.max(0, splash(x, y, z) - .30) * 2.6) : 0), { amount: .9, colour: [.15, .011, .010] });
+}
 /** The toymaker: where the beard came off, and where the hands did. */
 export function bloodyOld(form) { soak(form.o, (x, y, z) => Math.max(z > 0 ? .8 * ball(x, y * .6, z, 0, .6 * 1.62, .10, .17) : 0, Math.abs(x) > .24 ? Math.min(1, (.90 - y) / .13) : 0), { amount: .85, colour: [.17, .02, .018] }); }
 /** The Forgotten and the Prototype arrive bloody from Blender or need little; this only wets the Prototype's teeth. */

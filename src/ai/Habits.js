@@ -14,7 +14,7 @@ export class Habits {
   /** Time for whoever is on its rounds to go and look there without being asked. */
   due(gap = 34) { const { g } = this; if (g.t < (this.next || 0)) return -1; const i = this.fav(); if (i < 0) return -1; this.next = g.t + gap / Math.max(.6, g.level.ears); return i; }
   /** Said once for each place, and always before it matters. */
-  warn(i, who) { const k = this.key(i), { g } = this; if (this.times(i) < 2 || this.warned.has(k)) return; g.timer(.1, () => { this.warned.add(k); g.hud.hint(`${who} remembers this hiding place\nUse a different one next time`); g.timer(6, () => g.hud.hint('')); }); g.bus.emit('learned', i); }
+  warn(i, who) { const k = this.key(i), { g } = this; if (this.times(i) < 2 || this.warned.has(k)) return; g.timer(.1, () => { this.warned.add(k); g.hud.hint(`${who} remembers this hiding place\nTry a different one next time`); g.timer(6, () => g.hud.hint('')); }); g.bus.emit('learned', i); }
   /** Warned, and in the same place again. */
   known(i) { return this.warned.has(this.key(i)) && this.times(i) > 2; }
   forget(i) { const h = this.all, k = this.key(i); delete h[k]; this.warned.delete(k); this.g.store.tell({ hides: h }); }

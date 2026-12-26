@@ -52,7 +52,7 @@ export class Prototype {
     if (L > .01) { add('torso', .30 * L); add('head', .30 * L, 0, .5 * L); add('L_arm', -2.3 * L); add('R_arm', -2.0 * L); }
     // each joint holds until it has somewhere definite to go, then snaps there
     if (fresh) this.P = P; const K = this.P; for (const [n, o] of Object.entries(p)) { if (n === 'jaw' || n === 'key') continue; const a = K[n] || [0, 0, 0], c = this.cur[n] ??= [...a], g = n === 'head' ? .07 : .05, k = 1 - Math.exp(-(s > .5 ? 7 : 38) * dt); for (let i = 0; i < 3; i++) c[i] += (notch(a[i], g) - c[i]) * k; o.rotation.set(...c); }
-    this.hy = damp(this.hy, this.headYaw * up_ * Math.max(1 - s, this.watch), 9, dt); this.hp = damp(this.hp, this.headPitch * up_ * (1 - s), 9, dt); { const q = notch(this.hy, .14); if (q !== this.lq && this.watch > .3) this.bus.emit('nutHead', this); this.lq = q; p.head.rotation.y += q; } p.head.rotation.z += this.crick; p.head.rotation.x += notch(this.hp, .07); p.jaw.rotation.x = .10 + this.jaw * .55 + .16 * s; p.key.rotation.z = -this.key;
+    this.hy = damp(this.hy, this.headYaw * up_ * Math.max(1 - s, this.watch), 9, dt); this.hp = damp(this.hp, this.headPitch * up_ * (1 - s), 9, dt); { const q = notch(this.hy, .14); if (q !== this.lq && this.watch > .3) this.bus.emit('nutHead', this); this.lq = q; p.head.rotation.y += q; } p.head.rotation.z += this.crick; p.head.rotation.x += notch(this.hp, .07); p.jaw.rotation.x = .02 + this.jaw * .46 + .08 * s; p.key.rotation.z = -this.key;
     this.py = damp(this.py ?? 0, P.y, s > .5 ? 5 : 16, dt); p.pelvis.position.y = p.pelvis.userData.home.y + this.py; this.body.rotation.y = this.flip * Math.PI; stutter(this, dt, moving && this.speed > 1.4 ? .085 : 0);
   }
 }

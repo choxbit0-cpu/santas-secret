@@ -1,0 +1,5 @@
+/** Dev-only: a strip of pictures of somebody walking, turning or talking, from the side, in good light. */
+export async function strip(d, body, what, n = 6, gap = .12, cam = [0, -2.6, 1.0]) {
+  const { g } = d, r = body.root, X = -6, Y = -4.6; r.position.y = 0; g.cancel(); g.player.enabled = false; g.player.override = true; g.state = 'view'; body.visible = true; body.at(X, -Y, Math.PI / 2); let x = X, a = Math.PI / 2; const c = g.r.camera; const step = async t => { await d.step(t, () => { if (what === 'walk') { x += 1.1 / 40; r.position.x = x; body.speed = 1.1; if (body.act) { body.dash = (body.dash || 0) + .11; } else body.ph += 1.1 / 40 / body.stride * Math.PI; } if (what === 'turn') { a += 1.6 / 40; r.rotation.y = a; } if (what === 'talk') { body.talk = 1; } c.position.set(r.position.x + cam[0], cam[2], -(Y + cam[1])); c.lookAt(r.position.x, cam[2] * .85, -Y); }); };
+  await step(what === 'talk' ? .8 : 1.2); for (let i = 0; i < n; i++) { await step(gap); d.snap(); } body.dash = 0;
+}

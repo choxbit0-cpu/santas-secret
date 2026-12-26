@@ -3,7 +3,7 @@ const LOW = .86;
 export class Physics {
   /** crawl: boxes that start above LOW let a crouching elf through and nobody else. */
   constructor(boxes, crawl = false, grid = { x: -12.8, y: -8.8, w: 25.6, h: 17.6, c: .32 }) {
-    this.crawl = crawl; this.fixed = boxes.map(b => this.#box(b)).filter(b => b.z1 > .2 && b.z0 < 1.1); this.dyn = []; this.b = this.fixed; const G = this.G = { x: grid.x, y: grid.y, c: grid.c }; G.w = Math.ceil(grid.w / G.c); G.h = Math.ceil(grid.h / G.c); this.rebuild();
+    /* what hangs over the furniture: nobody walks into it, but you could climb into it */ this.over = boxes.map(b => this.#box(b)).filter(b => b.z0 >= 1.1 && b.z0 < 1.8); this.crawl = crawl; this.fixed = boxes.map(b => this.#box(b)).filter(b => b.z1 > .2 && b.z0 < 1.1); this.dyn = []; this.b = this.fixed; const G = this.G = { x: grid.x, y: grid.y, c: grid.c }; G.w = Math.ceil(grid.w / G.c); G.h = Math.ceil(grid.h / G.c); this.rebuild();
   }
   #box([cx, cy, cz, sx, sy, sz, rz]) { return { cx, cy, z0: cz - sz / 2, z1: cz + sz / 2, hx: sx / 2, hy: sy / 2, c: Math.cos(rz), s: Math.sin(rz) }; }
   add(b) { b = this.#box(b); this.dyn.push(b); this.b = [...this.fixed, ...this.dyn]; return b; }
@@ -27,6 +27,12 @@ export class Physics {
       let px, py; if (d > 1e-5) { px = dx / d * (r - d); py = dy / d * (r - d); } else { const ex = b.hx - Math.abs(u), ey = b.hy - Math.abs(v); if (ex < ey) { px = Math.sign(u || 1) * (ex + r); py = 0; } else { px = 0; py = Math.sign(v || 1) * (ey + r); } }
       x += px * b.c - py * b.s; y += px * b.s + py * b.c;
     } return [x, y];
+  }
+  /** Straight over whatever low thing is in front of you, and where that puts you. Null if it is too tall, too wide, has something above it, or leads somewhere you could not have got to on foot. */
+  hop(x, y, dx, dy, { r = .20, reach = .62, deep = 2.3, max = 1.02, room = r } = {}) {
+    let t = 0, a = -1, top = 0; for (; t < reach + deep; t += .04) { const q = this.b.filter(b => this.near(x + dx * t, y + dy * t, a < 0 ? r + .03 : room + .04, [b])); if (q.some(b => b.z1 > max || (b.z0 > .5 && b.z0 >= LOW))) return null; if (q.length) { if (a < 0) { if (t > reach) return null; a = t; } top = Math.max(top, ...q.map(b => b.z1)); } else if (a >= 0) break; else if (t > reach) return null; }
+    if (a < 0 || t >= reach + deep || top < .25) return null; const X = x + dx * t, Y = y + dy * t; for (let q = 0; q <= t; q += .12) if (this.near(x + dx * q, y + dy * q, r, this.over)) return null;
+    const P = this.path(x, y, X, Y, this.small), e = P.at(-1); return e && Math.hypot(e[0] - X, e[1] - Y) < .5 ? { x: X, y: Y, top } : null;
   }
   /** True while something overhead would stop a crouching elf from standing up. */
   low(x, y, r) { return this.crawl && this.b.some(b => b.z0 >= LOW && this.near(x, y, r * .9, [b])); }

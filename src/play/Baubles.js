@@ -31,7 +31,7 @@ export class Baubles {
   /** True while something is stunned; the game then leaves it out of the frame. */
   held(ai) { return this.out.has(ai); }
   #deal(dt) {
-    const g = this.g; if (this.world !== g.world) { this.world = g.world; this.n = Math.max(this.n, 2); this.due = 0; for (const b of this.lying) b.hide(); if (!this.told && !g.player.rush) { this.told = true; g.timer(9, () => g.hud.hint('G or right mouse throws a bauble\nNoise draws them. A hit stops them for a moment')); g.timer(16, () => g.hud.hint('')); } }
+    const g = this.g; if (this.world !== g.world) { this.world = g.world; this.n = Math.max(this.n, 2); this.due = 0; for (const b of this.lying) b.hide(); if (!this.told && !g.player.rush) { this.told = true; g.timer(9, () => g.hud.hint('G or right mouse throws a bauble\nThe noise draws them. A hit stops them for a moment')); g.timer(16, () => g.hud.hint('')); } }
     this.due -= dt; if (this.due > 0) return; const b = this.lying.find(q => !q.o.visible); if (!b) { this.due = 5; return; } const at = spot(g, this.lying.filter(q => q.o.visible)); if (at) { b.put(...at); this.due = this.lying.every(q => q.o.visible) ? 5 : g.t - (this.since ?? 0) < 4 ? 0 : 18; }
   }
   throw() {
@@ -49,7 +49,7 @@ export class Baubles {
     if (ai) this.stun(ai, body); g.bus.emit('noise', { x, y, loud: 1.9 });
   }
   /** Stops a hunter where it stands. It cannot be done twice in a row. */
-  stun(ai, body, k = 1) { const g = this.g; if (this.out.has(ai) || this.cool.has(ai) || !ai.active) return false; this.out.set(ai, { t: g.level.stun * k, body, twitch: body.twitch }); body.speed = 0; if ('turning' in body) body.turning = 0; if ('twitch' in body) body.twitch = 2.2; if ('shiver' in body) body.shiver = 1; g.audio.play(body === g.santa ? 'growl' : body === g.nut ? 'jaw' : 'protoCry', { vol: .9, rate: 1.2, pos: body.world('head'), ref: 3 }); g.bus.emit('stunned', ai); return true; }
+  stun(ai, body, k = 1, kind = false) { const g = this.g; if (this.out.has(ai) || this.cool.has(ai) || !ai.active) return false; this.out.set(ai, { t: g.level.stun * k, body, twitch: body.twitch }); body.speed = 0; if ('turning' in body) body.turning = 0; if ('twitch' in body) body.twitch = 2.2; if ('shiver' in body) body.shiver = 1; g.audio.play(body === g.santa ? 'growl' : body === g.nut ? 'jaw' : 'protoCry', { vol: .9, rate: 1.2, pos: body.world('head'), ref: 3 }); if (!kind) g.bus.emit('stunned', ai); return true; }
   update(dt) {
     const g = this.g, i = g.input, p = g.player, live = this.hunted.length > 0; if (live && !this.on) this.since = g.t; this.on = live;
     for (const [ai, o] of [...this.out]) { o.t -= dt; o.body.speed = 0; if (o.t > 0 && ai.active) continue; this.out.delete(ai); this.cool.set(ai, COOL); if ('twitch' in o.body) o.body.twitch = o.twitch; if ('shiver' in o.body) o.body.shiver = 0; if (ai.active) ai.hear?.(p.x, p.y, 3); }

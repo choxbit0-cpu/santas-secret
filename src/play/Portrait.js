@@ -5,17 +5,17 @@ import { B } from '../core/util.js';
 const W = 208, H = 260, AT = B(-8, 8.95, 2.35), SLATE = B(-12.95, -1.35, 1.62);
 /** [who, form, turned away, distance, what you think] */
 const SITTERS = [
-  ['santa', 'human', .75, 2.3, '“Our Founder.” He is looking out of the window.'],
-  ['santa', 'human', .02, 2.3, '“Our Founder.” I thought he was looking the other way.'],
-  ['santa', 'human', 0, 1.25, 'He was not that close before.'],
-  [null, '', 0, 0, 'There is only the chair.'],
-  ['taken', '', 0, 1.5, '“Our Founder.” It is an elf now. It has very good gloves.'],
-  ['santa', 'monster', 0, 1.5, 'The varnish has cracked. I hope it is the varnish.'],
-  ['you', '', 0, 1.35, 'It is me. The paint is still wet.'],
+  ['santa', 'human', .75, 2.3, '“Our Founder.” He’s looking out of the window.'],
+  ['santa', 'human', .02, 2.3, '“Our Founder.” I could have sworn he was looking the other way.'],
+  ['santa', 'human', 0, 1.25, 'He wasn’t that close before.'],
+  [null, '', 0, 0, 'There’s just the chair.'],
+  ['taken', '', 0, 1.5, '“Our Founder.” It’s an elf now. Really nice gloves.'],
+  ['santa', 'monster', 0, 1.5, 'The varnish has cracked. I hope that’s the varnish.'],
+  ['you', '', 0, 1.35, 'It’s me. The paint’s still wet.'],
 ];
 const NAMES = ['OSWIN', 'HALE', 'BRAM', 'ISOLDE', 'CORIN', 'PIP', 'TOBIAS', 'MARNIE'];
 /** How many names are struck out, how many are rubbed away so that nobody can say there was one, and the last line. */
-const SLATES = [[4, 0, 'New hands', 'Eight names. Four of them have been struck out, and there is room at the bottom.'], [4, 1, 'WREN', 'There were eight names this morning. Seven now. The gap has been wiped with something wet.'], [1, 5, 'WREN', 'Only Tobias and Marnie are not crossed out. And me, at the bottom.'], [0, 6, 'WREN', 'Tobias. Marnie. Me. The rest of it is very clean.'], [0, 8, 'WREN', 'It only says Wren. Next to it, very small, is a tick.']];
+const SLATES = [[4, 0, 'New hands', 'Eight names. Four of them are crossed out, and there’s room at the bottom.'], [4, 1, 'WREN', 'There were eight names this morning. Now there are seven. Somebody’s wiped the gap with something wet.'], [1, 5, 'WREN', 'Only Tobias and Marnie aren’t crossed out. And me, at the bottom.'], [0, 6, 'WREN', 'Tobias. Marnie. Me. The rest’s been scrubbed clean.'], [0, 8, 'WREN', 'It just says Wren, with a tiny tick next to it.']];
 export class Portrait {
   constructor(g) {
     this.g = g; this.now = this.want = -1; this.pics = []; this.sn = this.sw = -1; const o = this.o = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: '#6b4a1c', roughness: .45, metalness: .35 }), bar = (w, h, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, .07), wood); m.position.set(x, y, .01); o.add(m); };

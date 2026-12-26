@@ -3,14 +3,15 @@
  *  patrol -> listen -> search -> patrol ; seen for long enough -> follow -> 'found' ; hunt -> 'caught' */
 import { B, clamp, damp, rand } from '../core/util.js';
 import { StateMachine } from '../core/StateMachine.js';
-import { reach, heard } from './earshot.js';
+import { reach, heard } from './earshot.js'; import { climb } from './climb.js';
 export class Warden {
   constructor(g, santa) { this.g = g; this.s = santa; this.active = false; this.atDoor = false; this.witness = -1; this.pick = -1; this.alert = 0; this.path = []; this.fsm = new StateMachine(this, STATES, 'idle'); g.bus.on('noise', n => { if (!this.active) return; if (n.voice && this.atDoor) { this.g.bus.emit('rattle', 2); return; } if (n.voice && heard(g, this.xy, n) === 1) this.half(n); else this.hear(n.x, n.y, reach(g, this.xy, n), n.toy); }); g.bus.on('step', s => this.hear(s.x, s.y, s.crouch ? 0 : s.run ? 1.05 : .42)); g.bus.on('hiding', i => { this.witness = this.active && /follow|hunt/.test(this.fsm.name) && this.sees() && this.dist() < 9 ? i : -1; }); g.bus.on('rattle', n => { if (this.active && this.atDoor && (this.shook += n > 1 ? 2 : 1) > 1) this.fsm.go('open'); }); }
   patrol(route, start = 0) { this.route = route; this.leg = start; this.active = true; this.re = 0; this.atDoor = false; this.witness = -1; this.alert = 0; this.dull = 1; const [x, y] = route[start]; this.s.at(x, -y); this.s.visible = true; this.s.form = 'human'; this.s.hunch = this.s.hunchT = .12; this.fsm.go('patrol'); }
   hunt(o = {}) { Object.assign(this, { pace: 2.55, witness: -1, atDoor: false, ...o }); this.active = true; this.fsm.go('hunt'); }
   end() { this.active = false; this.atDoor = false; this.duck = false; this.s.speed = 0; this.s.stop(); this.hum(false); if (this.fsm.name !== 'idle') this.fsm.go('idle'); }
   get xy() { return [this.s.root.position.x, -this.s.root.position.z]; }
-  dist() { const [x, y] = this.xy; return Math.hypot(x - this.g.player.x, y - this.g.player.y); }
+  /** He cannot take hold of anybody with both hands on a bench. */
+  dist() { const [x, y] = this.xy, d = Math.hypot(x - this.g.player.x, y - this.g.player.y); return this.s.over ? Math.max(1.4, d) : d; }
   /** duck: benches and the belt hide a crouching elf. Only while he is looking, never once he is hunting. */
   sees() { const [x, y] = this.xy, p = this.g.player; return !this.g.hiding.active && this.g.world.phys.sees(x, y, p.x, p.y, this.duck && p.eye < .85 && this.fsm.name !== 'hunt' && this.dist() > 1.6 ? .7 : 1.0); }
   door(i, r = 1.0) { const [x, y, f] = this.g.world.L.lockers[i]; return [x - Math.sin(f) * r, y + Math.cos(f) * r]; }
@@ -24,7 +25,7 @@ export class Warden {
   look(dt) { const p = this.g.player, [x, y] = this.xy, d = this.dist(), a = this.s.root.rotation.y, c = ((p.x - x) * Math.sin(a) - (p.y - y) * Math.cos(a)) / Math.max(d, .01), low = p.eye < .85, R = p.lit ? 12 : low ? 4.2 : 7.5; const see = !this.g.hiding.active && d < R && (c > .30 || d < 1.1) && this.sees() && !(low && this.g.world.phys.low(p.x, p.y, .2) && d > 1.5); this.alert = clamp(this.alert + (see ? (d < 2 ? 2.2 : .32 + 1.1 * (1 - d / R)) : -.35) * dt * (see ? (this.dull ?? 1) * this.g.level.eyes : 1)); return see; }
   /** Moves along the grid towards a point. True on arrival. */
   walk(x, y, speed, dt) {
-    speed *= this.g.level.pace;
+    speed *= this.g.level.pace * (/* somebody has annoyed him */ this.mad > this.g.t ? speed < 2 ? 1.5 : 1.12 : 1); if (climb(this, speed, dt)) return false;
     const s = this.s, p = s.root.position; this.re = (this.re ?? 0) - dt; if (this.re <= 0 || this.gx !== x || this.gy !== y) { if (this.re <= 0 || Math.hypot((this.gx ?? 99) - x, (this.gy ?? 99) - y) > .5) { this.re = .4; this.path = this.g.world.phys.path(p.x, -p.z, x, y); this.path.shift(); } this.gx = x; this.gy = y; } if (!this.path.length) { s.speed = damp(s.speed, 0, 6, dt); return true; }
     const [tx, ty] = this.path[0], dx = tx - p.x, dy = ty + p.z, d = Math.hypot(dx, dy); if (d < .22) this.path.shift(); const turn = s.face(tx, -ty, 6, dt), v = speed * clamp(1.35 - turn * .8, .25), m = Math.min(d, v * dt); if (d > 1e-3) { p.x += dx / d * m; p.z -= dy / d * m; } s.speed = damp(s.speed, v, 6, dt); s.ph += v * dt / s.stride * Math.PI; const k = Math.floor(s.ph / Math.PI); if (k !== s.step) { s.step = k; this.g.bus.emit('santaStep', s); } return false;
   }
@@ -41,12 +42,12 @@ const STATES = {
   check: { enter(c) { c.g.habits.next = c.g.t + 40; c.stage = 0; c.shook = 0; c.s.look.w = .3; c.old = c.g.habits.times(c.pick) > 1; }, update(c, dt, t) {
     const { g, s } = c, i = c.pick, L = g.world.L.lockers?.[i]; if (!L) return 'patrol'; c.look(dt); if (c.alert >= 1) return 'follow'; if (!c.stage) { if (c.walk(...c.door(i), c.witness === i ? 1.75 : 1.15, dt)) { c.stage = 1; c.wait = 0; c.hum(false); s.look = { ...s.look, w: 1, speed: 3, max: 1.4, target: B(L[0], L[1], .7) }; } else if (t > 22) return 'patrol'; return; }
     s.speed = damp(s.speed, 0, 8, dt); s.face(L[0], -L[1], 5, dt); const was = c.wait; c.wait += dt; const at = q => was < q && c.wait >= q; c.atDoor = g.hiding.at === i; s.hunchK = 2; s.hunchT = .8; if (c.witness === i && c.atDoor && c.wait > .7) return 'open'; if (at(.5)) { g.bus.emit('atDoor', c); g.habits.warn(i, 'Santa'); }
-    if (at(1.1) || at(1.45)) { g.audio.play('knock', { vol: .8, rate: .8, pos: B(L[0], L[1], .8), ref: 2 }); g.crates.bump(i); } if (at(2.1)) { if (g.habits.known(i) && c.atDoor) { g.say('santa', 'I know this one.'); g.timer(1.5, () => { if (c.active && c.atDoor) c.fsm.go('open'); }); } else if (Math.random() < .75 || c.old) g.say('santa', c.old ? 'This one again.' : 'Is there somebody in this one?'); }
+    if (at(1.1) || at(1.45)) { g.audio.play('knock', { vol: .8, rate: .8, pos: B(L[0], L[1], .8), ref: 2 }); g.crates.bump(i); } if (at(2.1)) { if (g.habits.known(i) && c.atDoor) { g.say('santa', 'I know this one.'); g.timer(1.5, () => { if (c.active && c.atDoor) c.fsm.go('open'); }); } else if (Math.random() < .75 || c.old) g.say('santa', c.old ? 'This one again?' : 'Is there somebody in this one?'); }
     if (c.wait > 5.2) { c.g.habits.warn(i, 'Santa'); return c.atDoor && (c.old || Math.random() < .4) ? 'feign' : 'patrol'; } }, exit(c, next) { c.atDoor = false; c.s.hunchK = 3; c.s.hunchT = .12; if (next !== 'open') c.witness = -1; } },
   /** His footsteps go away. He does not. When he really leaves he hums. */
   feign: { enter(c) { c.n = 0; c.k = .3; c.left = rand(5.5, 8); c.from = c.xy; c.s.look.w = 1; }, update(c, dt, t) {
     const { g, s } = c, i = c.pick, L = g.world.L.lockers?.[i]; if (!L) return 'patrol'; c.look(dt); if (c.alert >= 1) return 'follow'; const d = Math.hypot(c.xy[0] - L[0], c.xy[1] - L[1]); if (d < 2.3) { const [ax, ay] = c.xy, bx = ax + (ax - L[0]) / d * dt * .7, by = ay + (ay - L[1]) / d * dt * .7; if (g.world.phys.free(bx, by)) s.at(bx, -by); } s.face(L[0], -L[1], 8, dt); s.speed = 0; c.k -= dt; if (c.k <= 0 && c.n < 8) { c.n++; c.k = .56; const f = c.n * .85, [x, y] = c.from; g.audio.play('stepBoot', { vol: .8 - c.n * .085, pos: B(x + (x - L[0]) * f, y + (y - L[1]) * f, .1), ref: 2.4 }); }
-    if (g.hiding.at !== i) { g.bus.emit('fooled', c); c.goal = [g.player.x, g.player.y]; g.say('santa', 'There you are.'); return 'follow'; } if (t > 4.6 + c.left) { g.bus.emit('waited', c); return 'patrol'; } } },
+    if (g.hiding.at !== i) { g.bus.emit('fooled', c); c.goal = [g.player.x, g.player.y]; g.say('santa', 'There you are!'); return 'follow'; } if (t > 4.6 + c.left) { g.bus.emit('waited', c); return 'patrol'; } } },
   /** The lid comes off. */
   open: { enter(c) { c.k = 0; c.hum(false); c.s.reachT = 1; c.g.habits.forget(c.pick); }, update(c, dt, t) { c.s.speed = damp(c.s.speed, 0, 8, dt); if (t > .35 && !c.k) { c.k = 1; if (c.g.hiding.at >= 0) c.g.world.locker(c.g.hiding.at, 1, .14); c.g.audio.play('rip', { vol: 1, rate: .8 }); } if (t > .95) { c.active = false; c.s.reachT = 0; c.witness = -1; c.g.bus.emit(/hunt/.test(c.g.story.beat || '') ? 'caught' : 'found', c); } } },
   /** He has seen you and is in no hurry. Break the line of sight and stay quiet to lose him. */

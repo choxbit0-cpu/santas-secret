@@ -1,0 +1,5 @@
+/** Dev only: one ordinary moment out of every part of the game, as somebody playing it would have it in front of them. */
+export async function tour(d, stops, cols = 4) {
+  const { g } = d, keep = []; d.loud(true); for (const [beat, no, st, x, y, yaw, o = {}] of stops) { try { d.seed(beat, no, st, { slots: [], papers: [] }); await d.step(o.wait ?? 3.5); if (o.at !== false) g.player.place(x, y, yaw); if (o.torch !== undefined) { g.player.torch.has = true; g.player.torch.on = o.torch; } o.f?.(g); await d.step(o.sec ?? .8); d.snap(); keep.push(d.snaps.pop()); } catch (e) { keep.push(document.createElement('canvas')); console.log('tour', beat, e.message); } } d.loud(false);
+  document.getElementById('sheet')?.remove(); const s = document.createElement('div'); s.id = 'sheet'; Object.assign(s.style, { position: 'fixed', inset: 0, zIndex: 99999, background: '#000', display: 'grid', gridTemplateColumns: `repeat(${cols},1fr)`, alignContent: 'start' }); keep.forEach(c => { c.style.width = '100%'; s.append(c); }); document.body.append(s); return keep.length;
+}
