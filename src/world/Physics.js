@@ -10,7 +10,10 @@ export class Physics {
   remove(b) { this.dyn = this.dyn.filter(q => q !== b); this.b = [...this.fixed, ...this.dyn]; }
   clear() { this.dyn = []; this.b = this.fixed; }
   /** Boxes marked passing (a press at the bottom of its stroke) block bodies but not routes. Navigation grids: grid for Santa, small for a crouching elf. */
-  rebuild() { const b = this.b.filter(q => !q.passing); this.grid = this.#cells(b, .30); this.small = this.crawl ? this.#cells(b.filter(q => q.z0 < LOW), .24) : this.grid; }
+  rebuild() { this.solid = this.b.filter(q => !q.passing); this.g1 = this.g2 = null; }
+  /* worked out when somebody first asks: most rooms are rebuilt several times before anybody walks in them */
+  get grid() { return this.g1 ??= this.#cells(this.solid, .30); }
+  get small() { return this.crawl ? this.g2 ??= this.#cells(this.solid.filter(q => q.z0 < LOW), .24) : this.grid; }
   #cells(set, r) {
     const G = this.G, grid = new Uint8Array(G.w * G.h); for (let j = 0; j < G.h; j++) for (let i = 0; i < G.w; i++) grid[j * G.w + i] = this.near(G.x + (i + .5) * G.c, G.y + (j + .5) * G.c, r, set) ? 1 : 0; return grid;
   }

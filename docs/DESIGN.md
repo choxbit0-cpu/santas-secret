@@ -245,6 +245,10 @@ Found by playing it with the robot in `src/dev`, then changed:
 - **Real parts behind painted ones.** The Nutcracker has wet eyes and a second mouth (`src/characters/gore.js`).
 - **Nearer than it was.** Santa steps closer in one blink of the torch. The Prototype creeps.
 - **Blood is evidence.** Stains and drag marks say what happened in a room. On the lens it appears only when something reaches you.
+- **Too tall, too thin, too few frames.** The Nutcracker is on stilts, with fingers as long as its forearm. It stoops lower the angrier it is, and
+  running, it and the Prototype skip frames (`stutter`): the body stays where it was, then is where it has got to. The collision never skips.
+- **It moved.** The taken elves (`tools/blender/taken.py`) are still for seconds, then are standing some other way. The choir swaps between three poses
+  while nobody looks, and within reach it is always the one that reaches.
 - Every one of these has a cooldown, so the big scares stay apart.
 
 ### Decision: one kit for every dreadful face
@@ -450,3 +454,29 @@ Jokes are deadpan and belong to the bright hours (`Gags`): coworkers, Tobias fal
 
 ## Decision: the camera has weight
 Mouse input is eased over about a thirtieth of a second (Settings, Smooth camera). Steps, landings and scares push a sprung head rather than shaking the picture. Falls are `Player.fall`. Head movement off reduces all of it to a third.
+
+## Decision: they learn where you hide
+`src/ai/Habits.js` counts every hiding place you use while hunted. The second time, it is checked first and the game says so. Used again after that warning, it is opened, and the count starts over. The warning always comes before the harm. Santa's own rooms have no lockers, so big presents stand in for them (`src/world/Crates.js`).
+
+## Decision: being seen takes time
+An eye beside the noise meter opens as something notices you (`Game.noticed`), so there is always a moment to stop or duck. In The Long Night he turns before he runs, and below the hardest level there is one second chance a night, which costs two bells.
+
+## Decision: small lies are remembered
+At a few points somebody asks a question (`Game.choose`, keys 1 and 2, silence is an answer). `Game.bind` keeps what it did to Marnie, Tobias and Pip. It changes what they say, who helps, and who is missing at the end. It never closes off an ending.
+
+## Decision: the quiet shifts are not empty
+In Shifts 1 and 2 the portrait by the tree changes when you are not looking (`src/play/Portrait.js`). Nothing there can hurt you.
+
+## Decision: the menu first, the game behind it
+The title works after about three seconds and the rest loads while it is up (`Game.init`). In the single file every asset is its own block, read as it arrives. Pressing New Game early waits.
+
+## Decision: dark, never blind
+Shifts 2 to 5 are lit for the torch (`src/render/Lighting.js`). With it off you can still find the doors and the edges of things; with it on you can play.
+
+## Decision: two Santas, one man
+
+The good one is the Santa everybody knows: red cheeks, a closed smile, white gloves, and he blinks. The other one never blinks. The first shift works better when there is nothing wrong with him to look at.
+
+He turns in front of the player (`Santa.become`). Both bodies stand in the same skeleton. The bones slide from one build to the other, so arms, fingers and face really stretch, and he is pulled taller in five jerks with a crack for each. The red goes out of the suit from the boots and hands upwards, the cloth rots through, and the face goes last. The same change runs backwards.
+
+Where it happens: far away in the first blackout, close up at the stores cage in shift two, before the final hunt, quickly when he finds somebody in his office or in The Long Night, and backwards when he loses you there or when he is wound up in Good Hands. The light stays plain until his face goes, because red light hides a red suit losing its colour.

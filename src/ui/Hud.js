@@ -20,6 +20,11 @@ export class Hud {
   tally(n, of) { this.nE.classList.toggle('off', n === null); if (n !== null) this.nE.innerHTML = `<b>${n}</b> of ${of}<small>bells</small>`; }
   /** All the noise you are making, 0 to 1. mic: whether your voice counts. */
   noise(v, mic) { const n = Math.min(14, Math.round(v * 14)); if (n !== this.nn) { this.nn = n; this.eE.firstChild.firstChild.style.clipPath = `inset(0 ${100 - n / 14 * 100}% 0 0)`; } if (mic !== this.nm) { this.nm = mic; this.eE.lastChild.textContent = mic ? 'Noise, and your voice' : 'Noise'; } }
+  /** How nearly you have been seen: an eye that opens. Below zero nothing here has eyes. */
+  eye(v) {
+    const n = v < 0 ? -1 : Math.round(Math.min(1, v) * 8); if (n === this.ey) return; this.ey = n; if (!this.eyE) { if (n < 0) return; this.eyE = el('eyeM off', '<svg viewBox="0 0 48 28" width="54" height="32" shape-rendering="crispEdges"><path class="w"/><circle class="i" cx="24" cy="14" r="6"/><rect x="22" y="11" width="4" height="6" fill="#000"/><path class="l"/></svg>', this.game); } this.eyE.classList.toggle('off', n < 0); if (n < 0) return;
+    const h = n * 1.5, up = `M3 14 Q24 ${14 - h * 1.9} 45 14`, down = `Q24 ${14 + h * 1.9} 3 14`; this.eyE.querySelector('.w').setAttribute('d', up + down); this.eyE.querySelector('.l').setAttribute('d', up + down); this.eyE.querySelector('.i').setAttribute('r', Math.min(6, h * .8)); this.eyE.querySelector('rect').style.opacity = n > 2 ? 1 : 0; this.eyE.classList.toggle('warm', n > 2 && n < 8); this.eyE.classList.toggle('hot', n >= 8);
+  }
   /** 0 nothing to hurry, 1 it could be, 2 it is being. */
   fast(k) { if (k === this.fk) return; this.fk = k; this.fE.classList.toggle('off', !k); this.fE.classList.toggle('on', k === 2); if (k) this.fE.innerHTML = k === 2 ? 'Hurrying' : 'Hold <b>Space</b> to hurry'; }
   saved() { this.saveE.classList.remove('off'); clearTimeout(this.st); this.st = setTimeout(() => this.saveE.classList.add('off'), 1800); }
@@ -28,6 +33,10 @@ export class Hud {
   /** Spatter across the picture. Painted once, shown for a moment, never over the title or the menus. */
   /** Drawn while loading, so the moment it is needed costs nothing. */
   #lens() { if (this.lens) return; this.lens = new Lens(); this.game.prepend(this.lens.el); }
+  /** The answers you could give, on their number keys, and how long there is to give one. */
+  choices(opts) { if (!opts && !this.chE) return; this.chE ??= el('choose off', '', this.game); this.chE.classList.toggle('off', !opts); if (opts) this.chE.innerHTML = opts.map(([t], i) => `<p><b>${i + 1}</b>${t}</p>`).join('') + '<small>or say nothing</small><div><span></span></div>'; }
+  choiceBar(k) { const b = this.chE?.querySelector('span'); if (b) b.style.width = Math.max(0, k) * 100 + '%'; }
+  recall(t) { this.saveE.textContent = t; this.saved(); clearTimeout(this.rt); this.rt = setTimeout(() => { this.saveE.textContent = 'Progress saved'; }, 3200); }
   warm() { this.#lens(); }
   /** amount: .3 a few flecks, 1 everything. */
   blood(sec = 2.2, amount = 1) { this.#lens(); this.lens.hit(sec, amount); }

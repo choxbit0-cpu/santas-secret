@@ -1,0 +1,10 @@
+/** Dev only: the monsters caught in the act, on one page. shots: [who, setup(rig, g), move(rig, dt), seconds, distance, camera height, look height]. */
+export async function line(d, at, yaw, shots, mood = 'works', cols = 4) {
+  const { g } = d, who = { santa: () => g.santa, nut: () => g.nut, proto: () => g.proto, old: () => g.old, taken: () => g.elves.taken }, out = []; for (const k of ['sentry', 'warden', 'stalker', 'clock', 'choir']) g[k]?.end?.(); g.inter.list.clear(); g.cancel?.(); document.getElementById('sheet')?.remove(); d.snaps.length = 0; g.player.hideArm = true;
+  for (const [w, setup, move, sec, dist, ch = 1.45, lh = 1.3, side = .25] of shots) {
+    for (const k in who) who[k]().visible = false; g.choir.pool.forEach(e => { e.o.visible = false; }); const r = who[w]?.(), f = [-Math.sin(yaw), Math.cos(yaw)], [x, y] = at, face = Math.atan2(-f[0], f[1]) , put = q => r && (r.at.length && ['santa', 'taken'].includes(w) ? r.at(x + f[0] * q, -(y + f[1] * q), Math.atan2(-f[0], f[1])) : r.at(x + f[0] * q, y + f[1] * q, Math.atan2(-f[0], f[1]))); let q = dist; const sp = r?.speed || 0; if (r) { r.visible = true; r.root.position.y = 0; r.root.rotation.set(0, 0, 0); } const v = setup(r, g) || 0; q = dist + v * sec; put(q); r?.snap?.();
+    const cam = [x + f[1] * side, y - f[0] * side, ch], look = [x + f[0] * dist, y + f[1] * dist, lh]; g.keyAt = g.r.camera.position.clone().set(cam[0] - .3, cam[2] + .2, -cam[1]); g.key.intensity = 5 * Math.max(1, dist * .7); const T = Math.round(sec / .05); for (let i = 0; i < 3; i++) await d.view(mood, cam, look, 52, .02); let t = 0; const o = g.r.camera;
+    await d.step(sec, () => { const dt = 1 / 30; t += dt; q = Math.max(dist, q - v * dt); if (v && r) put(q); move?.(r, dt, t); o.position.set(cam[0], cam[2], -cam[1]); o.lookAt(look[0], look[2], -look[1]); }); d.snap(); out.push(w + ' ' + (r ? [q.toFixed(2)] : '')); void sp; void face; void T;
+  }
+  g.key.intensity = 0; g.keyAt = null; d.sheet(); const s = document.getElementById('sheet'); s.style.gridTemplateColumns = `repeat(${cols}, 1fr)`; s.querySelectorAll('canvas').forEach(c => { c.style.width = '100%'; }); return out.join(', ');
+}

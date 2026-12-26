@@ -4,7 +4,7 @@ import { AWARDS, AWARD_COUNT } from '../core/Awards.js';
 import { SHIFTS, CHAPTERS, chapters } from '../story/chapters.js';
 import { PHRASES } from '../audio/listen.js'; import { PAPERS, PAPER_COUNT } from '../items/papers.js'; import { clock, DAWN } from '../story/LongNight.js';
 const el = (c, h, p) => { const e = document.createElement('div'); e.className = c; e.innerHTML = h; p.append(e); return e; };
-const WAYS = { hands: 'Good Hands', road: 'The Road', midnight: 'Midnight', toymaker: 'The Toymaker' };
+const WAYS = { hands: 'Good Hands', road: 'The Road', midnight: 'Midnight', toymaker: 'The Toymaker', helper: 'A Good Memory' };
 /** Which shift each paper is lying about in. */
 const WHERE = { 2: ['rules', 'inspection', 'letter', 'procedure', 'watchlog', 'pipnote', 'drawing', 'ledger'], 3: ['wren', 'service', 'tally', 'slip'], 4: ['orders', 'history', 'boardnote', 'winding', 'diary', 'naughty', 'ward', 'first'], 5: ['unsent', 'application', 'annual', 'packing', 'sent', 'tracks'] };
 export class Menu {
@@ -13,8 +13,12 @@ export class Menu {
     this.e.addEventListener('keydown', e => this.#key(e));
   }
   progress(f) { this.load.querySelector('span').style.width = f * 100 + '%'; if (f >= 1) this.load.querySelector('p').textContent = 'Winding the toys'; }
+  /** The title page, before there is anything behind it. */
+  early() { this.load.classList.add('thin'); this.title(); }
+  /** Somebody could not wait. */
+  waiting() { this.hide(); this.load.classList.remove('thin'); }
   loaded() { this.load.classList.add('off'); }
-  failed(m) { this.load.querySelector('p').textContent = m; }
+  failed(m) { this.load.classList.remove('thin', 'off'); this.load.querySelector('p').textContent = m; }
   hide() { this.g.mic.study = null; this.g.hud.cardE.style.visibility = ''; this.e.classList.add('off'); this.page = null; }
   get open() { return !this.e.classList.contains('off'); }
   /** Arrow keys walk the buttons, Escape goes back a page. */
@@ -39,7 +43,7 @@ export class Menu {
 
   shifts(no) {
     const { store } = this.g, P = store.progress, s = store.save; no ??= Math.min(P.open, s?.shift || P.open); const L = chapters(store, no), E = P.ends || [], map = {}; SHIFTS.forEach((_, i) => { map['z' + (i + 1)] = () => this.shifts(i + 1); }); L.forEach((c, i) => { map['q' + i] = () => this.#replay(no, c); });
-    this.#render('sub', `<h2>Chapters</h2><div class="split"><nav>${SHIFTS.map((n, i) => `<button id="z${i + 1}" class="${i + 1 === no ? 'on' : ''}" ${i + 1 > P.open ? 'disabled' : ''}>${i + 1}. ${i + 1 > P.open ? 'Not reached yet' : n}</button>`).join('')}</nav><section>${L.map((c, i) => `<button id="q${i}" ${c.open ? '' : 'disabled'}>${c.open ? c.name : 'Not reached yet'}${s?.shift === no && s.id === c.id ? '<small>You are here</small>' : ''}</button>`).join('')}</section></div><p class="foot">Playing on ${LEVELS[store.level].name}. ${E.length ? `Ways out found, ${E.length} of 4: ${E.map(k => WAYS[k]).join(', ')}.` : 'Playing a chapter carries on from there to the end of the shift.'}</p>`, map, { wide: true, back: () => this.title(), focus: '#z' + no });
+    this.#render('sub', `<h2>Chapters</h2><div class="split"><nav>${SHIFTS.map((n, i) => `<button id="z${i + 1}" class="${i + 1 === no ? 'on' : ''}" ${i + 1 > P.open ? 'disabled' : ''}>${i + 1}. ${i + 1 > P.open ? 'Not reached yet' : n}</button>`).join('')}</nav><section>${L.map((c, i) => `<button id="q${i}" ${c.open ? '' : 'disabled'}>${c.open ? c.name : 'Not reached yet'}${s?.shift === no && s.id === c.id ? '<small>You are here</small>' : ''}</button>`).join('')}</section></div><p class="foot">Playing on ${LEVELS[store.level].name}. ${E.length ? `Ways out found, ${E.length} of 5: ${E.map(k => WAYS[k]).join(', ')}.` : 'Playing a chapter carries on from there to the end of the shift.'}</p>`, map, { wide: true, back: () => this.title(), focus: '#z' + no });
   }
   /** A chapter becomes the saved game, so ask before losing a different one. */
   #replay(no, c) {
@@ -57,7 +61,7 @@ export class Menu {
   }
   credits() {
     const E = this.g.store.progress.ends || [], R = [['Bench One', 'Tobias'], ['Bench Two', 'Pip'], ['Bench Three', 'Marnie'], ['Bench Four', 'Wren, played by you'], ['Bench Five', E.length ? 'There is no Bench Five' : ''], ['Management', 'S. C.'], ['The toymaker', E.includes('toymaker') ? 'S. Claus, 1893' : '']].filter(r => r[1]);
-    this.#render('sub', `<h1 class="small">Santa's<span>Secret</span></h1><div class="keys">${R.map(([a, b]) => `<div>${a}</div><span>${b}</span>`).join('')}</div><p class="tag">Story, models, voices, sounds and code were made for this game. The models were built in Blender. It runs on three.js and postprocessing. The carols are traditional.</p>${E.length ? `<p class="foot">Ways out found, ${E.length} of 4: ${E.map(k => WAYS[k]).join(', ')}.${E.length < 4 ? ' There is another.' : ' That is all of them. Thank you for your hands.'}</p>` : ''}`, {}, { back: () => this.title() });
+    this.#render('sub', `<h1 class="small">Santa's<span>Secret</span></h1><div class="keys">${R.map(([a, b]) => `<div>${a}</div><span>${b}</span>`).join('')}</div><p class="tag">Story, models, voices, sounds and code were made for this game. The models were built in Blender. It runs on three.js and postprocessing. The carols are traditional.</p>${E.length ? `<p class="foot">Ways out found, ${E.length} of 4: ${E.map(k => WAYS[k]).join(', ')}.${E.length < 5 ? ' There is another.' : ' That is all of them. Thank you for your hands.'}</p>` : ''}`, {}, { back: () => this.title() });
   }
   pause() {
     const { g } = this, s = g.store.save, here = s?.shift === g.story.no ? s.id : 'start'; this.#render('pause', `<h2>On your break</h2><button id="r">Back to work</button><button id="l">${g.story.no === 6 ? 'Start another night' : 'Restart from checkpoint'}</button><button id="s">Settings</button><button id="k">Controls</button><button id="q">Quit to title</button><p class="foot">${g.hud.objText ? g.hud.objText + '. ' : ''}${g.story.no === 6 ? 'Your story save is not touched by this.' : s ? `Saved at ${this.#place(s)}.` : 'Nothing saved yet.'} Playing on ${LEVELS[g.store.level].name}.</p>`, { r: () => g.resume(), l: () => g.play(here), s: () => this.settings(() => this.pause()), k: () => this.controls(() => this.pause()), q: () => g.toTitle() });

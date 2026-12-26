@@ -26,6 +26,7 @@ for s, n in ((1, "L"), (-1, "R")):
     for i, js in FING.items():
         w = [(HMAT @ np.append(q, 1))[:3] for q in js]; B += [(f"f{i}a{n}", "hand" + n, m(w[0])), (f"f{i}b{n}", f"f{i}a{n}", m(w[1]))]
         if i: B += [(f"f{i}c{n}", f"f{i}b{n}", m(w[2]))]
+if not MON: B += [("lid" + n, "head", (s * (HC[0] + EYE[0] * HS), *(HC + np.array(EYE) * HS)[1:])) for s, n in ((1, "L"), (-1, "R"))]
 BI = {b[0]: i for i, b in enumerate(B)}; BP = {b[0]: np.array(b[2]) for b in B}
 def seg(P, a, b):
     ba = b - a; t = np.clip((P - a) @ ba / (ba @ ba + 1e-9), 0, 1); return np.linalg.norm(P - a - t[:, None] * ba, axis=1)
@@ -48,15 +49,16 @@ def surf(V, N, F, n, dens, seed=1):
     k = r.choice(len(F), n, p=ar / ar.sum()); u, v = r.random(n), r.random(n); q = u + v > 1; u[q], v[q] = 1 - u[q], 1 - v[q]; w = 1 - u - v
     mixv = lambda A: A[F[k, 0]] * w[:, None] + A[F[k, 1]] * u[:, None] + A[F[k, 2]] * v[:, None]; return mixv(V), norm(mixv(N))
 G = Geo()
-RED = col("#480b0b") if not MON else col("#2c0708"); CREAM = col("#c4b8a0") if not MON else col("#6e6252"); CREAMD = CREAM * (.42 if MON else .62)
+RED = col("#7c0f10") if not MON else col("#2c0708"); CREAM = col("#ece4d4") if not MON else col("#6e6252"); CREAMD = CREAM * (.42 if MON else .74)
 ARM = ["chest", "spine", "hips"] + [b + n for b in ("clav", "arm", "fore", "thigh") for n in "LR"]
+low = lambda P: ss(1.03, 1.11, P[:, 2]) + 1e-6 if MON else np.ones(len(P))                              # below the torn sleeves it is all skirt, however near his hands hang
 def coatskin(P):
-    return weights(P, ARM, 3.5, dict(chest=.16, spine=.17, hips=.19, arm=.07, fore=.06, thigh=.10, clav=.04), dict(thigh=lambda P: ss(1.02, .80, P[:, 2]) * 1.6, hips=lambda P: ss(1.35, 1.1, P[:, 2]), clav=lambda P: ss(1.35, 1.5, P[:, 2]), arm=lambda P: ss(.17, .27, np.abs(P[:, 0]) + (1.58 - P[:, 2]) * -.1 + .02)))
+    return weights(P, ARM, 3.5, dict(chest=.16, spine=.17, hips=.19, arm=.07, fore=.06, thigh=.10, clav=.04), dict(thigh=lambda P: ss(1.02, .80, P[:, 2]) * 1.6, hips=lambda P: ss(1.35, 1.1, P[:, 2]), clav=lambda P: ss(1.35, 1.5, P[:, 2]), arm=lambda P: ss(.17, .27, np.abs(P[:, 0]) + (1.58 - P[:, 2]) * -.1 + .02) * low(P), fore=lambda P: low(P)))
 
 # coat ---------------------------------------------------------------------------
 f = Field((-.72, -.44, .36), (.72, .50, 1.74), .0085, 5); X, Y, Z = f.X, f.Y, f.Z; AX = np.abs(X); th = np.arctan2(X, -Y)
 big, small = f.noise(.26, 2), f.noise(.075, 2)
-torso = smin(f.ell((0, .015, 1.45), (.235, .160, .21)), f.ell((0, -.02 if not MON else .0, 1.19), (.232 if not MON else .20, .195 if not MON else .15, .22)), .12)
+torso = smin(f.ell((0, .015, 1.45), (.235, .160, .21)), f.ell((0, -.040 if not MON else .0, 1.20), (.262 if not MON else .20, .235 if not MON else .15, .235)), .12)
 torso = smin(torso, f.cap((-.19, .015, 1.575), (.19, .015, 1.575), .088), .09)
 if MON: torso = smin(smin(f.ell((0, .022, 1.44), (.205, .138, .21)), f.ell((0, .020, 1.19), (.160, .120, .22)), .10), f.cap((-.18, .018, 1.580), (.18, .018, 1.580), .062), .08)
 HEM = .74 if not MON else .50; Rz_ = .205 + .115 * ss(1.18, .72, Z) + (.10 * ss(.95, .45, Z) if MON else 0) - .03 * ss(1.0, 1.25, Z)
@@ -77,13 +79,13 @@ hem = ss(.085, .065, Z - hemz) * (arm > .03) * (Z < 1.0); cuff = ss(.72, .78, tl
 collar = ss(1.545, 1.585, Z - Y * .25 + np.abs(X) * .20) * ss(.21, .17, AX); trim = np.clip(np.maximum.reduce([front, hem, cuff * 1.0, collar]), 0, 1)
 coat = coat - trim * np.where(cuff > .3, .024, .014) + big * .005 + small * .0025 * (1 + trim)
 belt = np.maximum(np.maximum(smin(torso, skirt, .03) - .022, np.abs(Z - 1.115 - big * .004) - .036), arm * -1 + .01)
-V, N, F = f.mesh(coat, 17000 if not MON else 11000); tr = f.sample(trim, V); ca = f.cavity(coat, V, N, .03); nz = f.sample(big, V); grime = ss(1.0, .55, V[:, 2]) * (.55 if MON else .22) + ss(.1, 1.2, nz) * .18
+V, N, F = f.mesh(coat, 17000 if not MON else 11000); tr = f.sample(trim, V); ca = f.cavity(coat, V, N, .03); nz = f.sample(big, V); grime = ss(1.0, .55, V[:, 2]) * (.55 if MON else .05) + ss(.1, 1.2, nz) * (.18 if MON else .05)
 C = lerp(RED, CREAMD, tr) * (ca * (1 - grime))[:, None]; C = C * (1 + .12 * f.sample(small, V))[:, None]; J, W = coatskin(V)
 if MON:  # dried stains at the hem, cuffs and front
     st = ss(.35, 1.0, f.sample(f.noise(.11, 3), V)) * np.clip(ss(.95, .5, V[:, 2]) + ss(.40, .52, np.abs(V[:, 0])) + ss(.15, .0, np.abs(V[:, 0])) * .6, 0, 1); C = lerp(C, col("#1c0606"), st * .8)
 G.add(V, N, cubeuv(V, N, TILE["felt"]), C, F, "felt", J, W)
 P, Q = surf(V, N, F, 5200 if not MON else 2300, lambda p: ss(.45, .8, f.sample(trim, p)), 2); r = np.random.default_rng(3); D = norm(Q + r.normal(0, .42, P.shape) + [0, 0, -.25])
-dirt = (ss(.2, 1.1, f.sample(big, P)) * .5 * (1 if MON else .5) + ss(.9, .5, P[:, 2]) * (.35 if MON else .1))[:, None]; tip = CREAM * (1 - dirt * .75)
+dirt = (ss(.2, 1.1, f.sample(big, P)) * .5 * (1 if MON else .1) + ss(.9, .5, P[:, 2]) * (.35 if MON else .03))[:, None]; tip = CREAM * (1 - dirt * .75)
 if MON: tip = lerp(tip, col("#4a1512"), ss(.5, 1.1, f.sample(f.noise(.09, 2), P)) * .7)
 strands(G, P - Q * .004, D, Q, r.uniform(.030, .052, len(P)) * (1.1 if MON else 1), r.uniform(.022, .036, len(P)), 2, .5, .3, CREAMD, tip, .2, skin=coatskin)
 V, N, F = f.mesh(belt, 2600); J, W = weights(V, ["hips", "spine", "thighL", "thighR"], 3, dict(hips=.2, spine=.2, thigh=.02)); G.add(V, N, cubeuv(V, N, TILE["leather"]), col("#1b1614") * f.cavity(belt, V, N)[:, None], F, "leather", J, W)
@@ -101,8 +103,8 @@ leg = smin(a1, a2, .03) + .010 * np.sin(Z * 62 + big * 3 + X * 16) * ss(.62, .36
 leg = smin(leg, f.ell((0, .02, 1.0), (.19, .14, .13) if not MON else (.150, .112, .13)), .04); leg = np.maximum(leg, .29 - Z); btrim = ss(.385, .37, Z); leg -= btrim * .018
 V, N, F = f.mesh(leg, 6500); LEG = ["hips"] + [b + n for b in ("thigh", "shin", "foot") for n in "LR"]
 legskin = lambda P: weights(P, LEG, 4, dict(hips=.13, thigh=.09, shin=.08, foot=.05), dict(hips=lambda P: ss(.82, 1.0, P[:, 2]), foot=lambda P: ss(.2, .1, P[:, 2])))
-bt = f.sample(btrim, V); C = lerp(RED * .9, CREAMD, bt) * (f.cavity(leg, V, N, .03) * (1 - ss(.8, .4, V[:, 2]) * (.5 if MON else .25)))[:, None]; G.add(V, N, cubeuv(V, N, TILE["felt"]), C, F, "felt", *legskin(V))
-P, Q = surf(V, N, F, 1500, lambda p: ss(.40, .375, p[:, 2]), 4); strands(G, P - Q * .004, norm(Q + r.normal(0, .42, P.shape) + [0, 0, -.35]), Q, r.uniform(.030, .052, len(P)) * (1.25 if MON else 1), r.uniform(.022, .036, len(P)), 2, .5, .35, CREAMD, CREAM * (.6 if MON else .85), .2, skin=legskin)
+bt = f.sample(btrim, V); C = lerp(RED * .9, CREAMD, bt) * (f.cavity(leg, V, N, .03) * (1 - ss(.8, .4, V[:, 2]) * (.5 if MON else .06)))[:, None]; G.add(V, N, cubeuv(V, N, TILE["felt"]), C, F, "felt", *legskin(V))
+P, Q = surf(V, N, F, 1500, lambda p: ss(.40, .375, p[:, 2]), 4); strands(G, P - Q * .004, norm(Q + r.normal(0, .42, P.shape) + [0, 0, -.35]), Q, r.uniform(.030, .052, len(P)) * (1.25 if MON else 1), r.uniform(.022, .036, len(P)), 2, .5, .35, CREAMD, CREAM * (.6 if MON else .96), .2, skin=legskin)
 sh = f.cap((.165, .035, .36), (.165, .035, .12), .078, .066, AX); ft = f.cap((.166, .045, .062), (.185, -.155, .052), .058, .060, AX); toe = f.ell((.186, -.165, .055), (.066, .075, .058), None, AX)
 bo = smin(smin(sh, ft, .06), toe, .03) + .004 * np.sin(Z * 95 + big * 5 + X * 20) * ss(.09, .16, Z) * ss(.34, .28, Z) + .0025 * np.sin(Y * 130 + big * 4) * np.exp(-((Y + .07) / .04) ** 2) + small * .0015
 bo = np.maximum(bo, .022 - Z); sole = np.maximum(smin(ft, toe, .03) - .007, np.maximum(Z - .026, -Z)); heel = np.maximum(f.cap((.166, .07, .03), (.166, .02, .03), .066, None, AX), np.maximum(Z - .04, -Z)); so = np.minimum(sole, heel)
@@ -156,10 +158,11 @@ def handskin(P, n):
     w = np.stack(w, 1); o = np.argsort(-w, 1)[:, :4]; W = np.take_along_axis(w, o, 1); W = np.where(W < W[:, :1] * .02, 0, W); return np.array([BI[x + n] for x in ids])[o], W / W.sum(1, keepdims=True)
 for d_, tn, m in ((d, 7000 if MON else 5000, "skin"), (claw, 1500 if MON else 600, "wet")):
     V, N, F = f.mesh(d_, tn); cv = f.cavity(d_, V, N, .006); up = ss(-.02, .10, V[:, 2])
-    if m == "skin": C = lerp(col("#2c2020"), col("#6b4a40") if not MON else col("#a08c79"), up) * (cv * (1 + .25 * f.sample(fine, V)))[:, None]; C = lerp(C, col("#4e2622"), ss(.4, 1, f.sample(f.noise(.03, 2), V)) * .35)
+    if not MON: C = lerp(col("#c9c2b4"), col("#efe9dc"), ss(-.6, .6, f.sample(fine, V))) * cv[:, None]; m = "felt"                  # white gloves, spotless
+    elif m == "skin": C = lerp(col("#2c2020"), col("#6b4a40") if not MON else col("#a08c79"), up) * (cv * (1 + .25 * f.sample(fine, V)))[:, None]; C = lerp(C, col("#4e2622"), ss(.4, 1, f.sample(f.noise(.03, 2), V)) * .35)
     else: C = lerp(col("#0d0a0a"), col("#4c4038"), ss(.0, .05, V[:, 2] - (ext + .03)) * .55) if MON else np.tile(col("#1a1210"), (len(V), 1))
     for sx, n in ((1, "L"), (-1, "R")):
-        with G.at(S(sx, 1, 1) @ HMAT): G.add(V, N, cubeuv(V, N, TILE["skin"]), C, F, m, *handskin(V, n))
+        with G.at(S(sx, 1, 1) @ HMAT): G.add(V, N, cubeuv(V, N, TILE[m if m in TILE else "skin"]), C, F, m, *handskin(V, n))
 
 # head -------------------------------------------------------------------------------
 f = Field((-.150, -.185, -.235), (.150, .150, .150), .0022, 21) if not MON else Field((-.150, -.190, -.345), (.150, .150, .150), .0026, 21); X, Y, Z = f.X, f.Y, f.Z; AX = np.abs(X); n1, n2, n3 = f.noise(.05, 2), f.noise(.016, 2), f.noise(.007, 1)
@@ -168,13 +171,12 @@ if not MON:
     h = smin(h, f.ell((0, -.018, -.042), (.063, .075, .085)), .045); h = smin(h, f.cap((-.022, -.070, -.108), (.022, -.070, -.108), .021), .035)
     h = smin(h, f.ell((.049, -.064, -.014), (.024, .023, .017), None, AX), .028); h = smin(h, f.cap((.010, -.093, .029), (.058, -.069, .040), .0125, .010, AX), .018)
     h = smax(h, -f.ell((.033, -.102, .009), (.021, .019, .0135), None, AX), .016)
-    ball = f.ell(E, (.0162,) * 3, None, AX); ap = np.maximum(np.abs((AX - .032) / .0150) ** 2.2 + ((Z - .0092 - (AX - .032) * .05) / np.where(Z > .0092, .0118, .0098)) ** 2 - 1, 0) * .006 - .0008; lid = smax(ball, -np.maximum(ap, Y + .074), .0015); h = smin(h, lid, .009)
+    ball = f.ell(E, (.0162,) * 3, None, AX); ap = np.maximum(np.abs((AX - .032) / .0150) ** 2.2 + ((Z - .0092 + (AX - .032) * .10 + 14 * (AX - .032) ** 2) / np.where(Z > .0092, .0092, .0062)) ** 2 - 1, 0) * .006 - .0008; lid = smax(ball, -np.maximum(ap, Y + .074), .0015); h = smin(h, lid, .009)
     h = smin(h, f.cap((.022, -.0885, -.0075), (.043, -.083, -.0060), .0042, .003, AX), .010)                                                               # eye bags
     h = smin(h, f.cap((0, -.090, .024), (0, -.121, -.020), .0095, .0145), .016); h = smin(h, f.ell((.0135, -.104, -.0245), (.0085, .012, .008), None, AX), .007); h = smax(h, -f.ell((.0068, -.112, -.0345), (.0042, .006, .005), None, AX), .004)
     h = smax(h, -f.cap((.021, -.103, -.022), (.040, -.080, -.062), .0035, .003, AX), .012); h = smin(h, f.cap((.0, -.095, -.060), (.022, -.084, -.062), .008, .004, AX), .01); h = smax(h, -f.cap((0, -.105, -.056), (.026, -.088, -.059), .0022, .0015, AX), .004)
     for q, z in enumerate((.052, .062, .072)): h = h + .0017 * np.exp(-((Z - z - .004 * np.cos(X * 55) - n1 * .002) / .0022) ** 2) * ss(.055, .03, AX) * (Y < 0)
-    h = smax(h, -f.cap((.006, -.101, .024), (.0085, -.098, .042), .0018, .001, AX), .006)                                                                    # frown lines
-    zg = Z - 11 * X ** 2; gr = np.maximum(np.sqrt((AX / .050) ** 2 + ((zg + .0690) / .0105) ** 2 + 1e-9) - 1, -1) * .0095; h = smax(h, -np.maximum(gr, Y + .066), .003); h = h - .0022 * np.exp(-((gr - .002) / .003) ** 2) * (Y < -.05); h = smax(h, -f.cap((.049, -.075, -.0405), (.079, -.022, -.004), .0016, .0012, AX), .003); h = smax(h, -f.ell((.066, -.052, -.046), (.014, .028, .026), None, AX), .02)      # a smile, and the seam it was cut along
+    zg = Z - 11 * X ** 2; gr = np.maximum(np.sqrt((AX / .040) ** 2 + ((zg + .0690) / .0020) ** 2 + 1e-9) - 1, -1) * .0024; h = smax(h, -np.maximum(gr, Y + .066), .003); h = h - .0022 * np.exp(-((gr - .002) / .003) ** 2) * (Y < -.05); h = smin(h, f.ell((.050, -.070, -.018), (.022, .020, .017), None, AX), .020)      # a closed smile, and the cheeks it lifts
     for a_ in (-.35, .0, .32): h = smax(h, -f.cap((.052, -.076, .009), (.066, -.056, .009 + a_ * .03), .001, .0005, AX), .004)
 else:  # a broad flat skull, two holes, and a mouth that has run down as far as his chest
     h = smin(f.cap((-.042, .012, .058), (.042, .012, .058), .070), f.cap((-.054, -.040, .048), (.054, -.040, .048), .040), .03); h = smax(h, Z - .108 - .010 * np.cos(X * 26), .024)
@@ -193,8 +195,8 @@ if MON:
 h = smin(h, f.ell((.081, .012, .0), (.008, .022, .032), Rz(.3), AX), .008) if not MON else h; h = h + n1 * .0016 + n2 * (.0009 if not MON else .0016) + np.abs(n3) * .0004
 V, N, F = f.mesh(h, 24000 if not MON else 13000); cv = f.cavity(h, V, N, .008); ax_ = np.abs(V[:, 0]); s1, s2 = f.sample(n1, V), f.sample(n2, V)
 if not MON:
-    C = lerp(col("#a08c7c"), col("#c8b4a2"), ss(-.5, .8, s1)); rud = np.exp(-((V - [0, -.122, -.022]) ** 2).sum(1) / .0005) + np.exp(-((np.c_[ax_, V[:, 1:]] - [.05, -.08, -.02]) ** 2).sum(1) / .0009) * .8
-    C = lerp(C, col("#9c4338"), np.clip(rud, 0, 1) * .6); soc = np.exp(-((np.c_[ax_, V[:, 1:]] - [.032, -.09, .006]) ** 2).sum(1) / .00055); C = lerp(C, col("#2a1416"), soc * .80); C = lerp(C, col("#6b3a34"), ss(.7, 1.3, s2) * .4); C = lerp(C, col("#5a1c18"), np.exp(-(f.sample(gr, V) / .004) ** 2) * (V[:, 1] < -.05) * .8); C = lerp(C, col("#030101"), ss(.0005, -.002, f.sample(gr, V)) * (V[:, 1] < -.03)); C = lerp(C, col("#0c0706"), ss(.040, .012, np.abs(f.sample(f.noise(.060, 2), V))) * ss(.02, .05, V[:, 2]) * .7)
+    C = lerp(col("#c79a80"), col("#e2b89c"), ss(-.5, .8, s1)); rud = np.exp(-((V - [0, -.122, -.022]) ** 2).sum(1) / .0005) + np.exp(-((np.c_[ax_, V[:, 1:]] - [.05, -.08, -.02]) ** 2).sum(1) / .0011) * 1.1
+    C = lerp(C, col("#c4483c"), np.clip(rud, 0, 1) * .62); soc = np.exp(-((np.c_[ax_, V[:, 1:]] - [.032, -.09, .006]) ** 2).sum(1) / .00055); C = lerp(C, col("#8a5a4c"), soc * .30); C = lerp(C, col("#6b3a34"), ss(.7, 1.3, s2) * .12); C = lerp(C, col("#8a3a32"), np.exp(-(f.sample(gr, V) / .004) ** 2) * (V[:, 1] < -.05) * .8); C = lerp(C, col("#030101"), ss(.0005, -.002, f.sample(gr, V)) * (V[:, 1] < -.03))
 else:
     C = lerp(col("#7f7466"), col("#b9ab98"), ss(-.6, .8, s1)); er = np.sqrt((ax_ - E[0]) ** 2 + (V[:, 2] - E[2]) ** 2); C = lerp(C, col("#4a322a"), ss(.046, .026, er) * (V[:, 1] < -.02) * .75); C = lerp(C, col("#030202"), ss(.0225, .0195, er) * (V[:, 1] < -.03))
     m = f.sample(mouth, V); C = lerp(C, col("#3a1512"), ss(.016, .002, m) * .8 * (V[:, 1] < -.05)); C = lerp(C, col("#020101"), ss(.0100, .0060, m) * (V[:, 1] < -.02)); C = lerp(C, col("#6a5146"), ss(.4, 1.2, s1 + s2 * .6) * .5 * ss(.008, .014, m)); C = lerp(C, col("#5b4036"), ss(-.10, -.32, V[:, 2]) * .45 * ss(.006, .014, m))
@@ -209,22 +211,17 @@ HV, HN, HF = V, N, F
 for sx, n in ((1, "L"), (-1, "R")):
     g2 = Geo(); e = np.array([sx * E[0], E[1], E[2]])
     if not MON:
-        a = np.array([0, .10, .13, .30, .34, .42, 1.1, 1.5, 3.1]); c = ["#020202", "#020202", "#5a7c8c", "#a4c0cc", "#1a2226", "#d6ccc0", "#cdb8a8", "#9a5a4c", "#6a2a22"]
+        a = np.array([0, .24, .27, .52, .57, .66, 1.1, 1.5, 3.1]); c = ["#020202", "#020202", "#3f6f92", "#7fb0cc", "#1a2226", "#efe8de", "#e6d4c8", "#9a5a4c", "#6a2a22"]
         g2.lathe([(math.sin(t) * .0148, -math.cos(t) * .0148) for t in a], 20, tuple(e), "eye", "#ffffff", Rx(-math.pi / 2), 9, 0, c)
     else:
         g2.ball(.0195, tuple(e + [0, .0085, 0]), 18, "wet", "#040303"); g2.ball(.0019, tuple(e + [0, -.0112, 0]), 10, "glow", "#ffffff")
     a = g2.arrays()
     with G.at(HT):
         for i, m in enumerate(g2.mats): G.add(a[0], a[1], a[2], a[3], a[4][a[5] == i], m, *rigid(len(a[0]), "eye" + n))
-if not MON:  # a full set, all the same size
-    rr = np.random.default_rng(4)
-    for u_, bn in ((True, "head"), (False, "jaw")):
-        g2 = Geo(); teeth(g2, .043, -.0600, -.0785, rr, 11 / 13, 14, .80, y0=-.094, curve=9.5, up=u_, down=not u_, gap=0, tone=("#d8d0b8", "#cfc6ac", "#e0d8c2")); a2 = g2.arrays()
-        with G.at(HT): [G.add(a2[0], a2[1], a2[2], a2[3], a2[4][a2[5] == i_], m_, *rigid(len(a2[0]), bn)) for i_, m_ in enumerate(g2.mats)]
-    for sx in (-1, 1):
-        for t_ in np.linspace(.08, .92, 6):
-            p = np.array([.049, 0, -.0405]) * (1 - t_) + np.array([.079, 0, -.004]) * t_; q = np.array([[p[0] * sx, -.13 + v_ * .13, p[2]] for v_ in np.linspace(0, 1, 90)]); y = q[np.argmax(f.sample(h, q) < 0)][1]; g2 = Geo(); g2.tube([(sx * (p[0] - .0050), y + .0005, p[2] + .0062), (sx * p[0], y - .0032, p[2]), (sx * (p[0] + .0050), y + .0035, p[2] - .0062)], .0010, 5, "leather", "#0e0706"); a2 = g2.arrays()
-            with G.at(HT): G.add(a2[0], a2[1], a2[2], a2[3], a2[4], "leather", *rigid(len(a2[0]), "head"))
+if not MON:  # lids, so that he can blink, and mean it
+    for sx, n in ((1, "L"), (-1, "R")):
+        g2 = Geo(); t = np.linspace(0, np.pi / 2, 7); g2.lathe([(math.cos(q) * .0157, math.sin(q) * .0157) for q in t], 20, (sx * EYE[0], EYE[1], EYE[2]), "skin", "#c99478", Rx(-.62), 9, 0); a2 = g2.arrays()
+        with G.at(HT): G.add(a2[0], a2[1], a2[2], a2[3], a2[4], "skin", *rigid(len(a2[0]), "lid" + n))
 if MON:  # small teeth, far too many of them, all the way down
     rr = np.random.default_rng(4)
     for i in range(46):
@@ -249,7 +246,7 @@ def hat_():
 if not MON: hat_()
 
 # hair, beard, brows ----------------------------------------------------------------------
-W0, W1 = (col("#c9c2b4"), col("#fffaf0")) if not MON else (col("#39332f"), col("#a59d90"))
+W0, W1 = (col("#ddd8cc"), col("#ffffff")) if not MON else (col("#39332f"), col("#a59d90"))
 def grow(n, dens, seed, L, out, fwd, width, segs, wav, taper, bone, pinch=.35, lift=0):
     rr = np.random.default_rng(seed); P, Q = surf(HV, HN, HF, n, dens, seed); t = np.linspace(0, 1, segs + 1); Ln = L(P) * rr.uniform(.65, 1.1, n); path = np.zeros((n, segs + 1, 3)); ph = rr.uniform(0, 6.28, (n, 2)); cl = np.round(P[:, 0] * 45 + rr.normal(0, .6, n)) * 1.7
     path[..., 0] = P[:, None, 0] * (1 - pinch * t ** 1.5) + Q[:, None, 0] * out * np.sin(np.minimum(t * 3, 1.57)) + wav * t * (np.sin(t * 7 + cl[:, None]) + .5 * np.sin(t * 11 + ph[:, :1]))

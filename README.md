@@ -20,6 +20,7 @@ The microphone is optional. If you allow it, the monsters hear you when you talk
 | F | Torch |
 | R | Wind the torch |
 | G or right mouse | Throw a bauble |
+| 1 2 | Answer when somebody asks you something |
 | Tab | Pockets |
 
 ## Work on it

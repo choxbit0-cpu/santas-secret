@@ -15,6 +15,26 @@ export class Materials {
     if (name === 'snow') m.side = THREE.DoubleSide;
     this.#patch(m, mode); return this.cache[key] = m;
   }
+  /** For a body that can come apart: side 0 is the one that rots away, side 1 the one underneath. U.uTurn runs from 0 to 1. */
+  turning(name, side, U) {
+    const key = name + ':turn' + side; if (this.cache[key]) return this.cache[key]; const base = this.get(name, 'dyn'), m = base.clone(); m.name = key; this.#patch(m, 'dyn'); const first = m.onBeforeCompile, k0 = m.customProgramCacheKey(), S = { value: side };
+    m.onBeforeCompile = s => {
+      first(s); s.uniforms.uTurn = U.uTurn; s.uniforms.uSide = S;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; uniform float uTurn, uSide;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=position; /* he goes thin inside his clothes */ transformed-=normal*(1.-uSide)*.075*smoothstep(.15,.65,uTurn)*smoothstep(.55,.85,position.y)*smoothstep(1.66,1.45,position.y)*smoothstep(.40,.25,abs(position.x));');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRest; uniform float uTurn, uSide;
+        float tH(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
+        float tN(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(tH(i),tH(i+vec3(1,0,0)),f.x),mix(tH(i+vec3(0,1,0)),tH(i+vec3(1,1,0)),f.x),f.y),mix(mix(tH(i+vec3(0,0,1)),tH(i+vec3(1,0,1)),f.x),mix(tH(i+vec3(0,1,1)),tH(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
+        .replace('diffuseColor.rgb*=vTint;', `diffuseColor.rgb*=vTint;
+        if(uTurn>.001&&uTurn<.999){ /* from the boots and the hands upwards; the face goes last */
+          float n=tN(vRest*8.)*.6+tN(vRest*29.)*.4, o=.34*n+.66*smoothstep(.15,2.05,vRest.y-.55*smoothstep(.38,.55,abs(vRest.x))), p=smoothstep(.40,.90,uTurn)*1.04-.02;
+          if(uSide<.5?o<p:o>=p) discard;
+          float rot=(1.-uSide)*smoothstep(o-.16,o+.10,smoothstep(.04,.70,uTurn)*1.24-.12), l=dot(diffuseColor.rgb,vec3(.4,.4,.2));
+          diffuseColor.rgb=mix(diffuseColor.rgb,l*vec3(.30,.20,.16)*(.5+n),rot*.92);
+          diffuseColor.rgb=mix(vec3(.055,.002,.002),diffuseColor.rgb,smoothstep(.0,.045,abs(o-p)));
+        }`);
+    };
+    m.customProgramCacheKey = () => k0 + 't'; return this.cache[key] = m;
+  }
   /** Emissive bulbs etc. Colour comes from the tint attribute times a live level. */
   emitter(name, color) {
     if (this.cache['e:' + name]) return this.cache['e:' + name];

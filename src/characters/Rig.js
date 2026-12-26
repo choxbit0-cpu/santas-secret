@@ -30,7 +30,7 @@ export class Rig {
   }
   update(dt, pose) {
     this.t += dt; for (const n of this.names) { const a = this.tgt[n]; a[0] = a[1] = a[2] = 0; } this.offT[0] = this.offT[1] = this.offT[2] = 0; pose?.(this, this.t, dt); this.#gaze(dt);
-    const k = 1 - Math.exp(-this.smooth * dt), f = this.forms[this._f].bones; for (const n of this.names) { const c = this.cur[n], t = this.tgt[n]; for (let i = 0; i < 3; i++) c[i] += (t[i] - c[i]) * k; const b = f[n]; b.b.quaternion.setFromEuler(E.set(c[0], c[1], c[2])); if (n === 'hips') { for (let i = 0; i < 3; i++) this.off[i] += (this.offT[i] - this.off[i]) * k; b.b.position.set(b.p.x + this.off[0], b.p.y + this.off[1], b.p.z + this.off[2]); } }
+    const k = 1 - Math.exp(-this.smooth * dt), f = this.forms[this._f].bones; for (const n of this.names) { const c = this.cur[n], t = this.tgt[n]; for (let i = 0; i < 3; i++) c[i] += (t[i] - c[i]) * k; const b = f[n]; if (!b) continue; b.b.quaternion.setFromEuler(E.set(c[0], c[1], c[2])); if (n === 'hips') { for (let i = 0; i < 3; i++) this.off[i] += (this.offT[i] - this.off[i]) * k; b.b.position.set(b.p.x + this.off[0], b.p.y + this.off[1], b.p.z + this.off[2]); } }
   }
   snap() { const s = this.smooth; this.smooth = 1e4; this.update(1e-3, this.lastPose); this.smooth = s; }
   #gaze(dt) {

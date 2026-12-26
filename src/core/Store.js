@@ -30,4 +30,8 @@ export class Store {
   get progress() { return get('ss.progress') || { open: 1, papers: [] }; }
   note(o) { set('ss.progress', { ...this.progress, ...o }); this.bus.emit('noted', o); }
   clear() { set('ss.save', null); }
+  /** What this one playthrough remembers: where you hide, and what you did about the others. Wiped by a new game. */
+  get tale() { return get('ss.tale') || {}; }
+  tell(o) { set('ss.tale', { ...this.tale, ...o }); }
+  retell() { set('ss.tale', {}); }
 }

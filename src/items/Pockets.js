@@ -39,7 +39,7 @@ export class Pockets {
   /** Opens a paper, files it, and resolves when it is put away. */
   async read(id) { if (!this.papers.includes(id)) { this.papers.push(id); const P = this.g.store.progress; if (!P.papers?.includes(id)) this.g.store.note({ papers: [...(P.papers || []), id] }); } this.g.audio.play('paper', { vol: .7 }); await this.bag.read(PAPERS[id]); await this.g.jumps.paper(); }
   update(dt) {
-    const g = this.g, i = g.input; if (this.enabled && g.player.enabled) { if (i.hit('Tab')) { this.bag.open(); return; } for (let k = 0; k < SLOTS; k++) if (i.hit('Digit' + (k + 1))) this.use(k); }
+    const g = this.g, i = g.input; if (this.enabled && g.player.enabled && !g.choosing && g.choseT !== g.t) { if (i.hit('Tab')) { this.bag.open(); return; } for (let k = 0; k < SLOTS; k++) if (i.hit('Digit' + (k + 1))) this.use(k); }
     for (const d of this.decoys) { d.t += dt; if (d.t < 0 || d.t > 9) continue; const k = Math.floor(d.t * 3.2); d.o.rotation.z = Math.sin(d.t * 20) * .09; const a = d.o.rotation.y, [x, y] = g.world.phys.resolve(d.x - Math.sin(a) * dt * .16, d.y + Math.cos(a) * dt * .16, .1, true); d.x = x; d.y = y; d.o.position.set(x, 0, -y); if (k !== d.k) { d.k = k; g.audio.play(k % 4 === 0 ? 'elfHammer' : 'ratchet', { vol: 1, rate: rand(.8, 1), pos: B(x, y, .1), ref: 2.4 }); if (k % 4 === 0) g.bus.emit('noise', { x, y, loud: 1.7, toy: true }); } }
   }
 }
