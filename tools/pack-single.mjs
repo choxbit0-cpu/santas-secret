@@ -1,0 +1,8 @@
+// Packs dist/ into one double-clickable HTML file. usage: npm run single
+import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { squeeze } from '../src/core/squeeze.js';
+const dist = 'dist', A = path.join(dist, 'assets'), out = 'SantasSecret.html', mime = { '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.json': 'application/json', '.bin': 'application/octet-stream' }, embed = {};
+const walk = d => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name), gz = /\.(glb|bin)$/.test(p); if (f.isDirectory()) walk(p); else if (mime[path.extname(p)]) embed[path.relative(A, p).replaceAll('\\', '/')] = `data:${gz ? 'application/gzip' : mime[path.extname(p)]};base64,` + (gz ? zlib.gzipSync(p.endsWith('.glb') ? Buffer.from(squeeze(Uint8Array.from(fs.readFileSync(p)).buffer)) : fs.readFileSync(p), { level: 9 }) : fs.readFileSync(p)).toString('base64'); } };
+walk(A); let h = fs.readFileSync(path.join(dist, 'index.html'), 'utf8'); const js = h.match(/<script[^>]*src="\.\/(assets\/[^"]+\.js)"[^>]*><\/script>/), css = h.match(/<link[^>]*href="\.\/(assets\/[^"]+\.css)"[^>]*>/);
+const code = fs.readFileSync(path.join(dist, js[1]), 'utf8').replaceAll('</script', '<\\/script'), style = fs.readFileSync(path.join(dist, css[1]), 'utf8');
+h = h.replace(js[0], '').replace(css[0], () => `<style>${style}</style>`).replace('</body>', () => `<script>window.SS_EMBED=${JSON.stringify(embed)}</script>\n<script type="module">${code}</script>\n</body>`);
+fs.writeFileSync(out, h); console.log(out, (fs.statSync(out).size / 1e6).toFixed(1) + ' MB,', Object.keys(embed).length, 'assets');

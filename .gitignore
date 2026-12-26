@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.claude/
+sound-sampler.wav
+tmp-mic/

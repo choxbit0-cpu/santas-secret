@@ -1,0 +1,35 @@
+/** The switchboard. Cords are dragged from socket to socket by hand, and there are never enough of them. */
+import * as THREE from 'three';
+import { clamp, damp, rand } from '../core/util.js';
+/** Positions on the slab, metres from its middle. The bench wants two. */
+export const SOCKETS = { lamps: [-.38, .17], rec: [-.12, .17], bench1: [.20, .17], bench2: [.36, .17], stair: [-.38, -.07], post: [-.12, -.07], bell: [.28, -.07] };
+const HOME = [[-.22, -.31], [.12, -.31]], NAME = { lamps: 'Gallery lamps', rec: 'Records', bench1: 'Bench 4, one of two', bench2: 'Bench 4, two of two', stair: 'Stair', post: 'Crossed out', bell: 'Bell' };
+export class Board {
+  constructor(g) { this.g = g; this.active = false; this.cords = []; this.cur = new THREE.Vector2(); this.ray = new THREE.Raycaster(); }
+  /** Builds the sockets, pilot bulbs and however many cords the player has. plugs: socket names. */
+  fit(world, plugs) {
+    this.clear(); this.world = world; const [x, y, z] = world.L.board, r = this.root = new THREE.Group(); r.position.set(x, z, -y); world.root.add(r); this.bulbs = {}; for (const [n, [a, b]] of Object.entries(SOCKETS)) { const j = world.make('jack', 1.25); j.position.set(a, b, 0); r.add(j); const m = new THREE.Mesh(new THREE.SphereGeometry(.011, 12, 8), new THREE.MeshBasicMaterial({ color: '#201008' })); m.position.set(a, b + .058, .004); r.add(m); this.bulbs[n] = m; }
+    this.live = false; plugs.forEach(p => this.addCord(p)); return this;
+  }
+  clear() { if (this.active) this.leave(true); this.root?.removeFromParent(); this.root = null; this.cords = []; }
+  addCord(at = null) { const i = this.cords.length, o = this.world.make('plug', 1.3), h = HOME[i], c = { i, o, at, p: new THREE.Vector3(...(at ? SOCKETS[at] : [h[0], h[1] + .06]), at ? .012 : .03), mesh: null }; this.root.add(o); c.want = c.p.clone(); this.cords.push(c); this.#draw(c); this.#pilot(); return c; }
+  /** What is powered. */
+  get state() { const s = this.cords.map(c => c.at); return { lamps: s.includes('lamps'), rec: s.includes('rec'), bench: s.includes('bench1') && s.includes('bench2'), post: s.includes('post'), bell: s.includes('bell'), stair: s.includes('stair') }; }
+  set power(v) { this.live = v; this.#pilot(); }
+  #pilot() { const s = this.state; for (const [n, m] of Object.entries(this.bulbs)) { const on = this.live && this.cords.some(c => c.at === n) && n !== 'stair' && (!/bench/.test(n) || s.bench); m.material.color.set(on ? '#ffb04a' : '#201008').multiplyScalar(on ? 3 : 1); } }
+  /** The cord hangs from its hole in the bottom of the slab to the plug. */
+  #draw(c) { const [hx, hy] = HOME[c.i], a = new THREE.Vector3(hx, hy, .0), b = c.p.clone().add(new THREE.Vector3(0, 0, .062)), m = b.clone().add(new THREE.Vector3(0, -.05, .06)), sag = Math.max(.05, .20 - a.distanceTo(b) * .3), q = new THREE.CatmullRomCurve3([a, new THREE.Vector3(hx, hy - .02, .06), a.clone().lerp(b, .5).add(new THREE.Vector3(0, -sag, .10)), m, b]), geo = new THREE.TubeGeometry(q, 22, .0075, 6); if (c.mesh) { c.mesh.geometry.dispose(); c.mesh.geometry = geo; } else { c.mesh = new THREE.Mesh(geo, this.world.mat.get('leather', 'dyn')); c.mesh.frustumCulled = false; this.root.add(c.mesh); } const n = geo.attributes.position.count; geo.setAttribute('_tint', new THREE.BufferAttribute(new Float32Array(n * 4).map((_, i) => [.62, .20, .14, 1][i % 4]), 4)); c.o.position.copy(c.p); }
+  begin() { const g = this.g, p = g.player; this.active = true; this.k = 0; this.hold = null; this.from = { p: p.cam.position.clone(), q: p.cam.quaternion.clone(), f: p.cam.fov }; p.enabled = false; p.override = true; p.canMove = false; p.close = .06; this.cur.set(0, -.2); g.hud.cursor(true, this.cur); return new Promise(r => { this.res = r; }); }
+  leave(silent) { if (!this.active) return; const g = this.g, p = g.player; if (this.hold) this.#drop(); this.active = false; g.keyAt = null; g.key.intensity = 0; p.close = 1; p.override = false; p.canMove = true; g.hud.cursor(false); g.hud.hint(''); if (!silent) { p.enabled = true; const w = this.root.position; p.place(w.x, -w.z - .72, 0, 0); } const r = this.res; this.res = null; r?.(); }
+  #local(z) { const r = this.ray.ray, o = this.root.position, t = (o.z + z - r.origin.z) / r.direction.z, v = r.at(t, new THREE.Vector3()); return v.sub(o); }
+  #near(p, r = .075) { let best = null, bd = r; for (const [n, [x, y]] of Object.entries(SOCKETS)) { if (this.cords.some(c => c !== this.hold && c.at === n)) continue; const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = n; } } return best; }
+  #drop() { const c = this.hold, n = this.snap, was = c.was; this.hold = null; c.at = n; if (n) { c.want.set(...SOCKETS[n], .012); this.g.audio.play('breakerOn', { vol: .4, rate: 1.4 }); } else { c.want.set(HOME[c.i][0], HOME[c.i][1] + .06, .03); this.g.audio.play('drop', { vol: .3 }); } this.g.bus.emit('noise', { x: this.g.player.x, y: this.g.player.y, loud: .35 }); this.#pilot(); if (n !== was) this.g.bus.emit('board', { board: this, to: n, from: was }); }
+  update(dt) {
+    if (!this.root) return; for (const c of this.cords) if (c !== this.hold && c.p.distanceToSquared(c.want) > 1e-7) { c.p.lerp(c.want, 1 - Math.exp(-20 * dt)); this.#draw(c); } if (!this.active) return; const g = this.g, i = g.input, cam = g.r.camera; this.k = Math.min(1, this.k + dt / .5); const e = this.k * this.k * (3 - 2 * this.k), w = this.root.position, eye = w.clone().add(new THREE.Vector3(0, -.03, .74)); cam.position.lerpVectors(this.from.p, eye, e); cam.quaternion.slerpQuaternions(this.from.q, new THREE.Quaternion(), e); const fov = 2 * Math.atan(.47 / .74) * 180 / Math.PI; cam.fov = this.from.f + (fov - this.from.f) * e; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); g.keyAt = w.clone().add(new THREE.Vector3(-.72, .5, .4)); g.key.intensity = 1.9 * e;
+    const s = .0021 * g.store.settings.sens; this.cur.x = clamp(this.cur.x + i.dx * s / cam.aspect * 1.4, -.97, .97); this.cur.y = clamp(this.cur.y - i.dy * s * 1.4, -.95, .95); this.ray.setFromCamera(this.cur, cam); if (this.k < .9) return; if (i.hit('KeyS', 'ArrowDown', 'Escape', 'Backspace') && !this.locked) { this.leave(); return; }
+    let hint = '', st = 'open'; const p = this.#local(.05);
+    if (this.hold) { st = 'grab'; const c = this.hold, n = this.snap = this.#near(p); c.p.lerp(n ? new THREE.Vector3(...SOCKETS[n], .05) : p, 1 - Math.exp(-24 * dt)); this.#draw(c); hint = n ? NAME[n] : 'Drag it to a socket'; if (i.release || !i.down) this.#drop(); }
+    else { let c = null, bd = .06; for (const q of this.cords) { const d = Math.hypot(q.p.x - p.x, q.p.y - p.y); if (d < bd) { bd = d; c = q; } } const n = this.#near(p, .05); if (c) { st = 'point'; hint = 'Hold to pull the plug'; if (i.click) { this.hold = c; c.was = c.at; c.at = null; this.snap = null; g.audio.play('breakerOff', { vol: .3, rate: 1.7 }); this.#pilot(); } } else hint = n ? NAME[n] : this.cords.length > 1 ? 'Two cords. The bench wants both' : 'One cord. One room at a time'; }
+    g.hud.hint(hint + (this.hold ? '' : '\nS step away')); g.hud.cursor(true, this.cur, st);
+  }
+}

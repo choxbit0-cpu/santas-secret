@@ -1,0 +1,20 @@
+{
+  "name": "santas-secret",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5180 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --port 5181",
+    "single": "vite build && node tools/pack-single.mjs",
+    "assets": "powershell -ExecutionPolicy Bypass -File tools/build-assets.ps1"
+  },
+  "dependencies": {
+    "postprocessing": "^6.39.6",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

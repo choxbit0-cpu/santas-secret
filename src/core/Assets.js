@@ -1,0 +1,24 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Materials } from '../render/Materials.js';
+import { expand } from './squeeze.js'; import { cells } from '../world/cells.js';
+const TEX = ['floor', 'timber', 'pine', 'brick', 'plaster', 'iron', 'steel', 'paint', 'felt', 'leather', 'skin', 'concrete', 'snowfield'];
+const MODELS = ['factory', 'factory_dyn', 'santa_human', 'santa_monster', 'elf_marnie', 'elf_pip', 'elf_tobias', 'player_arm', 'stores', 'stores_dyn', 'elf_taken', 'elf_you', 'works', 'works_dyn', 'nutcracker', 'basement', 'basement_dyn', 'office', 'office_dyn', 'yard', 'yard_dyn', 'home', 'home_dyn', 'prototype', 'forgotten', 'choir'];
+export class Assets {
+  constructor(renderer) { this.r = renderer; this.models = {}; this.tex = {}; }
+  async load(onProgress) {
+    // single-file builds embed assets as data URLs on window.SS_EMBED, models squeezed and gzipped
+    const E = globalThis.SS_EMBED; const model = async n => { const p = n + '.glb'; if (!E) return gl.loadAsync(url(p)); const z = E[p]; E[p] = null; return gl.parseAsync(expand(await new Response((await fetch(z)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), ''); };
+    const url = p => globalThis.SS_EMBED?.[p] ?? new URL('assets/' + p, document.baseURI).href; let done = 0; const jobs = []; const track = p => { jobs.push(p.then(v => { done++; onProgress(done / total); return v; })); }; const total = TEX.length * 3 + 15 + MODELS.length + 10;
+    const tl = new THREE.TextureLoader(), an = this.r.capabilities.getMaxAnisotropy();
+    const tex = (k, p, o = {}) => track(tl.loadAsync(url(p)).then(t => { Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, flipY: false, anisotropy: 1, ...o }); this.tex[k] = t; }));
+    for (const n of TEX) { tex(n + '_c', `tex/${n}_c.webp`, { colorSpace: THREE.SRGBColorSpace }); tex(n + '_n', `tex/${n}_n.webp`); tex(n + '_r', `tex/${n}_r.webp`); }
+    tex('hair', 'tex/hair.webp', { colorSpace: THREE.SRGBColorSpace });
+    for (const n of ['lmA', 'lmB', 'stores_lmA', 'stores_lmB', 'works_lmA', 'works_lmB', 'basement_lmA', 'basement_lmB', 'office_lmA', 'office_lmB', 'yard_lmA', 'yard_lmB', 'home_lmA', 'home_lmB']) tex(n, n + '.webp', { flipY: false, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping, anisotropy: 1 });
+    const gl = new GLTFLoader(); for (const n of MODELS) track(model(n).then(g => { if (/^(factory|stores|works|basement|office)$/.test(n)) cells(g.scene); this.models[n] = g.scene; }));
+    this.areas = { factory: {}, stores: {}, works: {}, basement: {}, office: {}, yard: {}, home: {} }; for (const [n, a] of Object.entries(this.areas)) track(fetch(url(n + '.json')).then(r => r.json()).then(j => { a.layout = j; }));
+    track(fetch(url('nutcracker.json')).then(r => r.json()).then(j => { this.nutPivots = j; })); track(fetch(url('prototype.json')).then(r => r.json()).then(j => { this.protoPivots = j; }));
+    track((E ? fetch(E['env.bin']).then(r => new Response(r.body.pipeThrough(new DecompressionStream('gzip')))) : fetch(url('env.bin'))).then(r => r.arrayBuffer()).then(b => { this.env = new Uint16Array(b); }));
+    await Promise.all(jobs); const T = this.tex, A = this.areas; this.layout = A.factory.layout; this.mat = A.factory.mat = new Materials(T); A.stores.mat = new Materials({ ...T, lmA: T.stores_lmA, lmB: T.stores_lmB }, this.mat); A.works.mat = new Materials({ ...T, lmA: T.works_lmA, lmB: T.works_lmB }, this.mat); A.basement.mat = new Materials({ ...T, lmA: T.basement_lmA, lmB: T.basement_lmB }, this.mat); for (const n of ['office', 'yard', 'home']) A[n].mat = new Materials({ ...T, lmA: T[n + '_lmA'], lmB: T[n + '_lmB'] }, this.mat); return this;
+  }
+}
