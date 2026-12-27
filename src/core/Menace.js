@@ -16,7 +16,7 @@ export class Menace {
     if (seen) { if (this.away > 12 && best > .5) this.strike(.7); this.away = 0; const q = seen.project(g.r.camera); this.at.set(q.x * .5 + .5, q.y * .5 + .5); } else this.away += dt;
     const busy = g.bench.active || g.repair.active || g.board.active || g.stock.active, want = on ? Math.max(near * near * .35 + near * .65, clamp((g.fear - .3) * .6)) * (busy ? .35 : g.hiding.active ? .7 : g.player.enabled ? 1 : .6) : 0;
     this.d = damp(this.d, want, want > this.d ? 2.4 : .9, dt); this.see = damp(this.see, seen ? best : 0, 5, dt); this.rest = Math.max(0, this.rest - dt); this.jolt = Math.max(0, this.jolt - dt * 3.2); if (g.audio.beat) { g.audio.beat = false; this.beat = 1; } this.beat *= Math.exp(-dt * 5);
-    const K = s.dread; u.uT.value = g.t % 500; u.uMurk.value = g.light.worn * (g.world === g.areas.yard ? .6 : 1) * Math.min(1, K * 1.4); u.uD.value = this.d * K; u.uSee.value = this.see; u.uAt.value.copy(this.at); u.uBeat.value = s.flashes ? this.beat : 0; u.uJolt.value = this.jolt * K; u.uWarp.value = s.bob ? 1 : .25; u.uKeep.value = clamp(this.d * 1.5) * .8 * K;
-    const D = g.r.dread, was = D.enabled; if (!was || g.fd.v > .95) D.wipe = true; D.enabled = K > 0 && (u.uMurk.value > .01 || u.uD.value > .01 || this.jolt > 0);
+    const K = s.dread; u.uT.value = g.t % 500; u.uMurk.value = g.light.worn * (g.world === g.areas.yard ? .6 : 1) * Math.min(1, K * 1.4); u.uD.value = this.d * K; u.uSee.value = this.see; u.uAt.value.copy(this.at); u.uBeat.value = s.flashes ? this.beat : 0; u.uJolt.value = this.jolt * K; u.uWarp.value = s.bob ? 1 : .25;
+    const D = g.r.dread; D.enabled = K > 0 && (u.uMurk.value > .01 || u.uD.value > .01 || this.jolt > 0);
   }
 }

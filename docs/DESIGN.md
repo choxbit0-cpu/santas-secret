@@ -315,8 +315,8 @@ Awards that would spoil the story stay veiled until earned.
 
 - **Murk** follows the lighting mood. A cozy shift is clean. As the building goes wrong the walls go ochre and olive and begin to breathe.
   Only real red survives, and it burns. Nothing in it imitates a television: no scan lines, static, tearing or colour fringes.
-- **Dread** follows how close a monster is: the edges close in, the picture smears and bends round its face, faces linger after
-  you look away, and figures stand in the dark at the edge of sight. They are gone when you look at them.
+- **Dread** follows how close a monster is: the edges close in, the picture bends round its face,
+  and figures stand in the dark at the edge of sight. They are gone when you look at them.
 
 It shows nothing the player could not already know. Through a wall, closeness counts half and has no direction.
 "Fear effects" in Settings scales it. Head movement off cuts the warping to a quarter. Flashing lights off removes the heartbeat pulse and the red lurch.
@@ -324,7 +324,7 @@ It shows nothing the player could not already know. Through a wall, closeness co
 
 ### Decision: the picture is a PlayStation 2 game
 
-`Renderer.js` draws about 448 lines in whole-number pixels, 32 steps of colour with a 4 by 4 dither, no smoothing of edges or textures.
+`Renderer.js` draws about 640 lines on High in whole-number pixels (Sharp uses the screen's own), 32 steps of colour with a 4 by 4 dither, no smoothing of edges.
 Text and menus stay sharp. Anything measured in lines (dust, steam, snow) reads `LINES` from `util.js`.
 
 ### Decision: what the monster is
@@ -460,7 +460,7 @@ After the belt takes his hand there are thirty seconds to midnight and he spends
 `Watched` runs in dark rooms: eyes that open where you are not looking and go out under the torch, a bear that is always one room-length nearer, objectives that say something else for under a second. Nothing in it can hurt you or change what you have to do. It is off when the fear shader is set to nothing.
 
 ## Decision: the picture stays readable
-Screen effects belong to the corners. Blood is a 384 by 216 picture in six colours at twelve frames a second, masked so that nothing is drawn in the middle. Fear darkens corners only, smear and after-images are slight. If an effect hides something the player has to react to, the effect is wrong.
+Screen effects belong to the corners. Blood is a 384 by 216 picture in six colours at twelve frames a second, masked so that nothing is drawn in the middle. Fear darkens corners only. Nothing softens the picture: no smear, no after-images, every sample is a whole pixel, no breath in front of your own face, and a slow computer costs one step of sharpness at the most. If an effect hides something the player has to react to, the effect is wrong.
 
 ## Decision: it is allowed to be funny
 Jokes are deadpan and belong to the bright hours (`Gags`): coworkers, Tobias falling over, running on a polished floor. The one exception is the duck, which goes off at most once a scene, only when something is standing next to you and has gone quiet.

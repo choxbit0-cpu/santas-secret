@@ -98,3 +98,6 @@
 .game.cine .star,.game.cine .teach,.benching .star,.bagging .star,.bagging .teach{opacity:0!important}
 .jobs{list-style:none;margin:0 0 22px;padding:0;font-size:19px;line-height:1.55;max-width:46ch}.jobs li::before{content:'';display:inline-block;width:11px;height:11px;border:2px solid #e0b94a;margin-right:12px}.jobs .done{color:#8a7f6c;text-decoration:line-through}.jobs .done::before{background:#6f9a5c;border-color:#6f9a5c}
 @media (max-width:900px){.teach{top:auto;bottom:22%;min-width:0;padding:10px 18px 12px}.teach h3{font-size:21px}.teach p{font-size:15px}}
+
+/* the small labels have to be readable on snow as well: a light letter with an outline, never grey on grey */
+.game .noiseM,.game .torch,.game .glass,.fast{color:#efe4c8;text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}.game .noiseM div,.game .torch div{outline:1px solid rgba(0,0,0,.55)}

@@ -14,7 +14,7 @@ export class Assets {
     const E = globalThis.SS_EMBED; const model = async n => { const p = n + '.glb'; if (!E) return gl.loadAsync(await url(p)); const z = await url(p); return gl.parseAsync(expand(await new Response((await fetch(z)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), ''); };
     const url = async p => E ? part(p) : new URL('assets/' + p, document.baseURI).href; let done = 0; const jobs = []; const track = p => { jobs.push(p.then(v => { done++; onProgress(done / total); return v; })); }; const total = TEX.length * 3 + 15 + MODELS.length + 10;
     const tl = new THREE.TextureLoader(), an = this.r.capabilities.getMaxAnisotropy();
-    const tex = (k, p, o = {}) => track(url(p).then(u => tl.loadAsync(u)).then(t => { Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, flipY: false, anisotropy: 1, ...o }); this.tex[k] = t; }));
+    const tex = (k, p, o = {}) => track(url(p).then(u => tl.loadAsync(u)).then(t => { Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, flipY: false, anisotropy: Math.min(4, an), ...o }); this.tex[k] = t; }));
     for (const n of TEX) { tex(n + '_c', `tex/${n}_c.webp`, { colorSpace: THREE.SRGBColorSpace }); tex(n + '_n', `tex/${n}_n.webp`); tex(n + '_r', `tex/${n}_r.webp`); }
     tex('hair', 'tex/hair.webp', { colorSpace: THREE.SRGBColorSpace });
     for (const n of ['lmA', 'lmB', 'stores_lmA', 'stores_lmB', 'works_lmA', 'works_lmB', 'basement_lmA', 'basement_lmB', 'office_lmA', 'office_lmB', 'yard_lmA', 'yard_lmB', 'home_lmA', 'home_lmB']) tex(n, n + '.webp', { flipY: false, wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping, anisotropy: 1 });
