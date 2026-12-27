@@ -30,7 +30,7 @@ export class Watched {
     if (quiet && (this.lie -= dt) <= 0) { this.lie = rand(50, 95); this.#lie(); } this.#follow(dt, quiet && !near);
   }
   /** What it says you are doing, for a moment, is not what you are doing. */
-  #lie() { const h = this.g.hud, o = h.oE, was = h.objText; if (!was || o.classList.contains('off')) { this.lie = 6; return; } o.textContent = LIES[Math.random() * LIES.length | 0]; o.classList.add('lie'); this.g.audio.play('staticBurst', { vol: .16, rate: .6 }); this.told = setTimeout(() => { this.told = null; o.classList.remove('lie'); if (h.objText === was) o.textContent = was; }, 850); }
+  #lie() { const h = this.g.hud, o = h.oE, was = h.objText; if (!was || o.classList.contains('off')) { this.lie = 6; return; } const T = h.oT; T.textContent = LIES[Math.random() * LIES.length | 0]; o.classList.add('lie'); this.g.audio.play('staticBurst', { vol: .16, rate: .6 }); this.told = setTimeout(() => { this.told = null; o.classList.remove('lie'); if (h.objText === was) T.textContent = was; }, 850); }
   /** One bear. You did not put it there. You did not put it there either. */
   #follow(dt, ok) {
     const g = this.g, p = g.player, T = this.toy; if (!T) { if (!ok || (this.shadow -= dt) > 0) return; const s = this.#spot(5.5) || this.#spot(4) || this.#spot(2.8); if (!s) { this.shadow = 3; return; } const o = g.areas.works.make('toy_bear', 1.75); g.world.root.add(o); this.toy = { o, n: 0, met: 0, away: 0, w: g.world }; this.#seat(s); return; }

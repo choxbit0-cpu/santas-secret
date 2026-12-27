@@ -528,3 +528,15 @@ roughened: drifting pitch, less fizz, breaths, chest. `src/play/Score.js` puts a
 ## Decision: the title has company
 
 `src/ui/Stage.js`: he stands there with the sack and the elves in it, then the light goes and somebody else is standing there.
+
+## Decision: say what to do, and where
+
+New players did not know what they were meant to do. `src/play/way.js` lists every objective with its place and one plain sentence of help; `src/play/Guide.js`
+keeps the to-do list and hangs a gold star at the furthest part of the route that can be seen, so walking to it always gets you there. A new objective needs a line in `way.js`.
+The star stays away on purpose when finding a hiding place or keeping away from somebody is the point, and for a search it only leads to the area.
+It prefers a shut door to a secret way round. `src/dev/signs.js` lists any objective with no entry or no place while the robot plays.
+
+## Decision: a practice round
+
+`src/story/Training.js` (story 7) is fourteen small lessons in the dormitory and stores. Santa only plays hide and seek, nothing jumps out and nothing is saved.
+Each lesson stays up until it has been done. `src/dev/school.js` goes through it.

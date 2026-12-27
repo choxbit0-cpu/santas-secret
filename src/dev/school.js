@@ -1,0 +1,18 @@
+/** Dev only: goes through the practice round, using only what the screen says: the lesson and the star. stop: which lesson to halt at, for a picture. */
+export async function school(d, { stop = 99, spoil = false, then = 'title', from } = {}) {
+  const { g } = d, p = g.player, I = g.input, out = [], t0 = g.t, T = g.shifts[7], lesson = () => g.hud.lE.classList.contains('off') ? 0 : +g.hud.lE.querySelector('small').textContent.split(' ')[0], head = () => g.hud.lE.querySelector('h3')?.textContent, key = async (k, s = .05) => { I.keys.add(k); I.pressed.add(k); await d.step(s); I.keys.delete(k); await d.step(.05); };
+  T.then = then; await g.play('start', 7); let was = ''; const at = async (h, n) => { await d.until(() => head() === h && lesson(), 60); await d.step(.6); out.push(`${n}. ${h} @${(g.t - t0).toFixed(0)}s star ${g.guide.on ? (g.guide.len || 0).toFixed(1) + 'm' : '-'} | ${g.hud.oT.textContent}`); if (n >= stop) throw Error('STOP'); };
+  try {
+    await at('Look around', 1); await d.step(3, () => { I.dx = 14; return head() !== 'Look around'; }); await at('Walk to the gold star', 2); await d.walk(-8.1, 3.4, { near: .7 });
+    await at('Find the key in the drawers', 3); for (const id of ['dr-1-0', 'dr-1-1', 'dr-1-2']) { if (g.pockets.count('storekey')) break; if (id === 'dr-1-0') await d.walk(-6.2, 2.7, { near: .3 }); await d.use(id); await d.step(.6); if (/Take/.test(g.hud.lp || '')) { I.pressed.add('KeyE'); await d.step(.2); } }
+    await at('Unlock the stores', 4); await d.walk(-8, 1.9, { near: .4 }); if (!g.world.isOpen('dorm')) await d.use('door-dorm'); await d.walk(-4.2, 0, { near: .4 }); await d.use('lock-stores'); await at('Run to the star', 5); await d.walk(-1.8, -4.4, { run: true, near: .8 }); I.keys.delete('ShiftLeft');
+    await at('Climb over the counter', 6); await d.walk(-.15, 0, { near: .2 }); await d.aim({ x: 2, y: 1, z: 0 }, .5); I.keys.add('KeyW'); await d.step(.25); I.pressed.add('Space'); await d.step(1.6, () => head() !== 'Climb over the counter'); I.keys.delete('KeyW');
+    await at('Crawl under the shelf', 7); await d.walk(-.3, 1.0, { near: .2 }); await d.aim({ x: -.3, y: .6, z: -4 }, .5); I.keys.add('KeyC'); I.keys.add('KeyW'); await d.step(5, () => head() !== 'Crawl under the shelf' || !lesson()); I.keys.delete('KeyC'); I.keys.delete('KeyW');
+    await at('Turn on your torch', 8); await key('KeyF'); await at('Wind it up', 9); I.keys.add('KeyR'); await d.step(6, () => !lesson()); I.keys.delete('KeyR');
+    await at('Sneak to the star', 10); I.keys.add('KeyC'); await d.walk(-1.7, 6.9, { near: .8 }); I.keys.delete('KeyC');
+    if (spoil) { await at('Hide in the big present', 11); T.patrol(1); g.warden.alert = 1; await d.until(() => T.dying, 40); out.push('found'); await d.until(() => !T.dying, 20); }
+    await at('Hide in the big present', 11); await d.walk(-1.1, 7.1, { near: .3 }); await d.use('locker3'); await at('Keep still until he’s gone past', 12); await d.until(() => !lesson(), 40); await at('Climb out and throw a bauble', 13); await d.step(.3); I.pressed.add('KeyE'); await d.step(1.6); await d.aim({ x: 4, y: 1, z: -7.4 }, .5); I.pressed.add('KeyG'); await d.step(.2);
+    await at('Get back to the door', 14); I.keys.add('KeyC'); await d.walk(-3.8, 0, { near: .5, max: 60 }); I.keys.delete('KeyC'); await d.until(() => g.story !== T || g.state === 'menu' || g.store.progress.trained, 20); await d.step(8); out.push(`done @${(g.t - t0).toFixed(0)}s state ${g.state} story ${g.story.no} trained ${g.store.progress.trained}`);
+  } catch (e) { out.push(e.message.slice(0, 300)); if (e.message !== 'STOP') out.push(`at ${p.x.toFixed(1)},${p.y.toFixed(1)} lesson ${lesson()} ${head()}`); for (const k of [...I.keys]) I.keys.delete(k); }
+  return out;
+}

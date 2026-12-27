@@ -3,7 +3,7 @@ import { levelOf } from './Difficulty.js';
 const mem = {};
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return mem[k] ?? null; } };
 const set = (k, v) => { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
-export const DEFAULTS = { master: .9, music: .7, sfx: .9, voice: .9, sens: 1, fov: 72, bright: 1, subtitles: true, bob: true, invert: false, flashes: true, jumps: true, glide: true, dread: 1, quality: 'high', smooth: true, level: 'full', mic: null, hear: 1 };
+export const DEFAULTS = { master: .9, music: .7, sfx: .9, voice: .9, sens: 1, fov: 72, bright: 1, subtitles: true, bob: true, invert: false, flashes: true, jumps: true, glide: true, dread: 1, quality: 'high', smooth: true, level: 'full', mic: null, hear: 1, guide: true };
 export class Store {
   constructor(bus) { this.bus = bus; this.settings = { ...DEFAULTS, ...(get('ss.settings') || {}) }; }
   set(k, v) { this.settings[k] = v; if (k === 'level') this.run.low = Math.min(this.run.low, this.level); set('ss.settings', this.settings); this.bus.emit('settings', this.settings); }

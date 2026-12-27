@@ -10,6 +10,9 @@ Download `SantasSecret.html` and open it in Edge or Chrome on a computer. It is 
 
 It starts out friendly. It does not stay that way.
 
+- New here? Press **Learn to play**. The practice round shows you how to move, sneak, hide and find your way about, and nothing in it can hurt you.
+- What to do next is written at the top left. The gold star shows where. You can turn it off in Settings, and H still shows it for a few seconds.
+- Esc pauses and lists what you have done so far.
 - Some doors are locked. The key is in a drawer nearby.
 - If Santa catches you, you may wake up under the red door. Find the key and get back up the stairs.
 
@@ -40,6 +43,8 @@ Your voice never leaves your computer. If the browser can only understand speech
 | G or right mouse | Throw a bauble |
 | 1 2 | Answer when somebody asks you something |
 | Tab | Pockets |
+| H | Show where to go, if the gold star is off |
+| Esc | Pause, and see your to-do list |
 
 ## Work on it
 

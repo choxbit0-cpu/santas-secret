@@ -1,5 +1,8 @@
 /** Flat-floor collision, line of sight and grid navigation over oriented boxes (Blender x,y space). */
 const LOW = .86;
+/* the nearest one first, without looking through all of them */
+const push = (h, v) => { let i = h.push(v) - 1; while (i) { const p = (i - 1) >> 1; if (h[p][0] <= v[0]) break; h[i] = h[p]; i = p; } h[i] = v; };
+const pull = h => { const top = h[0], v = h.pop(), n = h.length; if (n) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && h[c + 1][0] < h[c][0]) c++; if (h[c][0] >= v[0]) break; h[i] = h[c]; i = c; } h[i] = v; } return top; };
 export class Physics {
   /** crawl: boxes that start above LOW let a crouching elf through and nobody else. */
   constructor(boxes, crawl = false, grid = { x: -12.8, y: -8.8, w: 25.6, h: 17.6, c: .32 }) {
@@ -15,7 +18,8 @@ export class Physics {
   get grid() { return this.g1 ??= this.#cells(this.solid, .30); }
   get small() { return this.crawl ? this.g2 ??= this.#cells(this.solid.filter(q => q.z0 < LOW), .24) : this.grid; }
   #cells(set, r) {
-    const G = this.G, grid = new Uint8Array(G.w * G.h); for (let j = 0; j < G.h; j++) for (let i = 0; i < G.w; i++) grid[j * G.w + i] = this.near(G.x + (i + .5) * G.c, G.y + (j + .5) * G.c, r, set) ? 1 : 0; return grid;
+    /* box by box, and only the cells around each one: doors open in the middle of chases */ const G = this.G, grid = new Uint8Array(G.w * G.h);
+    for (const b of set) { const ax = Math.abs(b.c) * b.hx + Math.abs(b.s) * b.hy + r, ay = Math.abs(b.s) * b.hx + Math.abs(b.c) * b.hy + r, i1 = Math.min(G.w - 1, Math.ceil((b.cx + ax - G.x) / G.c)), j1 = Math.min(G.h - 1, Math.ceil((b.cy + ay - G.y) / G.c)), one = [b]; for (let j = Math.max(0, Math.floor((b.cy - ay - G.y) / G.c) - 1); j <= j1; j++) for (let i = Math.max(0, Math.floor((b.cx - ax - G.x) / G.c) - 1); i <= i1; i++) { const n = j * G.w + i; if (!grid[n] && this.near(G.x + (i + .5) * G.c, G.y + (j + .5) * G.c, r, one)) grid[n] = 1; } } return grid;
   }
   local(b, x, y) { const dx = x - b.cx, dy = y - b.cy; return [dx * b.c + dy * b.s, -dx * b.s + dy * b.c]; }
   near(x, y, r, set = this.b) { return set.some(b => { const [u, v] = this.local(b, x, y); return Math.hypot(Math.max(Math.abs(u) - b.hx, 0), Math.max(Math.abs(v) - b.hy, 0)) < r; }); }
@@ -40,12 +44,17 @@ export class Physics {
   sees(x0, y0, x1, y1, h = 1.1) {
     for (const b of this.b) { if (b.z1 < h) continue; const [a, c] = this.local(b, x0, y0), [d, e] = this.local(b, x1, y1); let t0 = 0, t1 = 1, ok = true; for (const [p, q, H] of [[a, d, b.hx], [c, e, b.hy]]) { const w = q - p; if (Math.abs(w) < 1e-9) { if (Math.abs(p) > H) { ok = false; break; } continue; } let m = (-H - p) / w, n = (H - p) / w; if (m > n) [m, n] = [n, m]; t0 = Math.max(t0, m); t1 = Math.min(t1, n); if (t0 > t1) { ok = false; break; } } if (ok) return false; } return true;
   }
+  /** The way for somebody small, for showing to them: upright if it can be, crouching if it must, and up to the shut door when one is in the way. */
+  way(x0, y0, x1, y1, low = false) {
+    const end = (P, m = .9) => P.length && Math.hypot(P.at(-1)[0] - x1, P.at(-1)[1] - y1) < m, G = this.grid, k = [this.cell(x1, y1), this.cell(x0, y0)].join(); if (this.stuck?.G !== G || this.stuck.k !== k) { const P = this.path(x0, y0, x1, y1, G); if (end(P, 1.6)) { const S = low && this.small !== G ? this.path(x0, y0, x1, y1, this.small) : []; return end(S) && S.length < P.length - 2 ? S : P; } this.stuck = { G, k }; }
+    /* through a hole, or through a door that is still shut? Whichever is shorter, or the star gives away every secret way round */ const S = this.small === G ? [] : this.path(x0, y0, x1, y1, this.small), P = this.path(x0, y0, x1, y1, this.g3 ??= this.#cells(this.fixed.filter(q => !this.crawl || q.z0 < LOW), .24)), D = this.dyn.filter(q => !q.passing), n = P.findIndex(([x, y]) => this.near(x, y, .22, D)); if (end(S, 1.6) && (!P.length || S.length <= P.length + 2)) return S; return n < 0 ? P : P.slice(0, Math.max(1, n + 1));
+  }
   cell(x, y) { const G = this.G; return [Math.max(0, Math.min(G.w - 1, Math.floor((x - G.x) / G.c))), Math.max(0, Math.min(G.h - 1, Math.floor((y - G.y) / G.c)))]; }
   free(x, y) { const [i, j] = this.cell(x, y); return !this.grid[j * this.G.w + i]; }
   #open(i, j, grid) { const G = this.G; if (!grid[j * G.w + i]) return [i, j]; for (let r = 1; r < 6; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const x = i + a, y = j + b; if (x >= 0 && y >= 0 && x < G.w && y < G.h && !grid[y * G.w + x]) return [x, y]; } return null; }
   path(x0, y0, x1, y1, grid = this.grid) {
-    const G = this.G, s = this.#open(...this.cell(x0, y0), grid), g = this.#open(...this.cell(x1, y1), grid); if (!s || !g) return []; const N = G.w * G.h, S = s[1] * G.w + s[0], E = g[1] * G.w + g[0], cost = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), open = [[0, S]]; cost[S] = 0;
-    while (open.length) { let bi = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i; const [, n] = open.splice(bi, 1)[0]; if (n === E) break; const x = n % G.w, y = (n / G.w) | 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { if (!a && !b) continue; const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= G.w || Y >= G.h) continue; const m = Y * G.w + X; if (grid[m] || (a && b && (grid[y * G.w + X] || grid[Y * G.w + x]))) continue; const c = cost[n] + (a && b ? 1.414 : 1); if (c < cost[m] - 1e-4) { cost[m] = c; from[m] = n; open.push([c + Math.hypot(X - g[0], Y - g[1]), m]); } } }
+    const G = this.G, s = this.#open(...this.cell(x0, y0), grid), g = this.#open(...this.cell(x1, y1), grid); if (!s || !g) return []; const N = G.w * G.h, S = s[1] * G.w + s[0], E = g[1] * G.w + g[0], cost = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), open = [], done = new Uint8Array(N); cost[S] = 0; push(open, [0, S]);
+    while (open.length) { const n = pull(open)[1]; if (n === E) break; if (done[n]) continue; done[n] = 1; const x = n % G.w, y = (n / G.w) | 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { if (!a && !b) continue; const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= G.w || Y >= G.h) continue; const m = Y * G.w + X; if (grid[m] || (a && b && (grid[y * G.w + X] || grid[Y * G.w + x]))) continue; const c = cost[n] + (a && b ? 1.414 : 1); if (c < cost[m] - 1e-4) { cost[m] = c; from[m] = n; push(open, [c + Math.hypot(X - g[0], Y - g[1]), m]); } } }
     if (from[E] < 0 && E !== S) return []; const out = []; for (let n = E; n >= 0; n = from[n]) out.push([G.x + (n % G.w + .5) * G.c, G.y + (((n / G.w) | 0) + .5) * G.c]); return out.reverse();
   }
 }
